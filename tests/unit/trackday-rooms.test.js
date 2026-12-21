@@ -7,7 +7,7 @@ import { mkdtemp, mkdir, readFile, writeFile, copyFile, rm } from 'node:fs/promi
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { WebSocket } from 'ws'
 import { createTrackdayServer } from '../../server/trackday.js'
 import { driver } from '../support/trackday-driver.js'
@@ -20,11 +20,22 @@ const create = { type: 'create', carId: 'i20', name: '  Ａlice   Apex  ' }
 const joinRoom = (code) => ({ type: 'join', code, carId: 'vitara', name: 'Guest' })
 const deadline = () => ({ signal: AbortSignal.timeout(3000) })
 
+test('Track Day carries the circuit through the lobby and race', async (t) => {
+  const { link } = await server(t)
+  const host = link({ ...create, circuitId: 'sepang' })
+  const lobby = await host.next('lobby')
+  assert.equal(lobby.circuitId, 'sepang')
+  host.client.send({ type: 'settings', laps: 1, difficulty: 'hard', circuitId: 'unavailable' })
+  assert.match((await host.next('error')).message, /circuit/i)
+  host.client.send({ type: 'start' })
+  assert.equal((await host.next('race')).circuitId, 'sepang')
+})
+
 async function server(t, options = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'trackday-'))
   const child = spawn(
     process.execPath,
-    ['--import', join(root, 'tests/support/trackday-race.mjs'), join(root, 'server.js')],
+    ['--import', pathToFileURL(join(root, 'tests/support/trackday-race.mjs')).href, join(root, 'server.js')],
     {
       cwd: dir,
       env: { PORT: '0', NODE_ENV: 'production', PLAYER_DATA_DIR: dir, ...options },
@@ -129,7 +140,15 @@ test('two links agree from lobby to flag, rematch with clean cars and leave no G
     { id: you, carId: 'i20', name: 'Alice Apex' },
     { id: other, carId: 'vitara', name: 'Guest' },
   ]
-  const lobby = { type: 'lobby', code, host: you, players, laps: 1, difficulty: 'intermediate' }
+  const lobby = {
+    type: 'lobby',
+    code,
+    host: you,
+    players,
+    laps: 1,
+    difficulty: 'intermediate',
+    circuitId: 'sepang',
+  }
   assert.deepEqual(joined, { ...lobby, you: other })
   assert.deepEqual(await host.next('lobby'), { ...lobby, you })
   async function both() {
@@ -240,7 +259,7 @@ test('links and typed codes cannot cross games, even while a GP seat is reserved
     assert.match(a, /Race me at Sepang — Gridline/)
     assert.doesNotMatch(a, /trackday/i)
     assert.match(b, /<title>Gridline Track Day<\/title>/)
-    assert.doesNotMatch(b, /Gridline/)
+    assert.doesNotMatch(b, /Race me at Sepang/)
     assert.ok(!a.includes(code) && !b.includes(code))
   }
   const visitor = await connect('/race')

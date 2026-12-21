@@ -620,7 +620,7 @@ output {
     gap: 0;
   }
   .venue:after {
-    content: 'Sepang';
+    content: attr(data-short);
     font-size: 12px;
     margin-left: 6px;
   }

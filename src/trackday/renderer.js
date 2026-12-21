@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { LENGTH, wrap } from '../circuit/track.js'
+import { defaultCircuit, getCircuit } from '../circuits/registry.js'
 import { corners } from '../sim/damage.js'
 import { viewSize } from '../scene/optics.js'
 import { carById } from './roster.js'
 import { vehicle, lensTexture, place, traffic } from './vehicle.js'
 import { driverView, garageView } from './views.js'
-import { release, sepang, workshop } from './stages.js'
+import { release, workshop } from './stages.js'
 
 const displayBounds = new T.Box3(new T.Vector3(-0.9, 0, -2), new T.Vector3(0.9, 1.55, 2))
 
@@ -29,10 +29,46 @@ export function createRenderer(canvas) {
   let bay,
     track,
     warmup,
+    trackCircuit,
+    trackLoading,
+    trackGeneration = 0,
     disposed = false
   let slow = 0,
     reduced = false
   let lastTick, lastDriver, lastGhost
+
+  function prepareTrack(circuit) {
+    if (trackCircuit !== circuit) {
+      trackGeneration++
+      clearTimeout(warmup)
+      for (const [id, rig] of seats) {
+        if (id !== display) {
+          rig.dispose()
+          seats.delete(id)
+        }
+      }
+      track?.dispose()
+      track = trackLoading = null
+      trackCircuit = circuit
+      lastDriver = undefined
+    }
+    if (!track && !trackLoading) {
+      const generation = trackGeneration
+      trackLoading = circuit
+        .loadTrackdayStage()
+        .then((create) => {
+          if (disposed || generation !== trackGeneration) return
+          track = create(mobile, camera, circuit)
+        })
+        .catch((error) => {
+          if (!disposed && generation === trackGeneration) {
+            trackLoading = null
+            console.warn('Circuit unavailable', error)
+          }
+        })
+    }
+    return track
+  }
 
   function resize(dt = 0) {
     if (disposed || !canvas.clientWidth || !canvas.clientHeight) return false
@@ -115,15 +151,21 @@ export function createRenderer(canvas) {
     renderer.render(bay.scene, camera)
     if (!track && !warmup && asset.model) {
       warmup = setTimeout(() => {
-        track ??= sepang(mobile, camera)
+        prepareTrack(defaultCircuit)
       }, 350)
     }
   }
 
   function render(state, you, view, dt, { showLine = true } = {}) {
+    const circuit = getCircuit(state.circuitId ?? defaultCircuit.id)
+    const { LENGTH, wrap } = circuit.track
     const player = state.cars.find((car) => car.id === you)
     if (!player || !resize(dt)) return
-    track ??= sepang(mobile, camera)
+    if (!prepareTrack(circuit)) {
+      // Start car downloads even when the circuit stage is still loading.
+      for (const car of state.cars) template(car.carId, false)
+      return
+    }
     // Online snapshots replace every car object. Use the race clock and
     // the start of ghosting to distinguish rematches and completed repairs.
     const cut = lastDriver !== you || state.tick < lastTick || player.ghost > lastGhost
@@ -141,11 +183,11 @@ export function createRenderer(canvas) {
       const rig = seat(car.id, asset, track.scene, far)
       const inside = local && view !== 'chase'
       rig.update(car, inside, dt)
-      place(rig.root, car)
+      place(rig.root, car, circuit)
       if (!far) track.fx.vehicle(rig.root, car, dt, asset.color, rig.hubs)
     }
     const driver = seats.get(you)
-    const hit = drive(driver, player, view, cut ? 0 : dt, reducedMotion.matches)
+    const hit = drive(driver, player, view, cut ? 0 : dt, reducedMotion.matches, circuit)
     track.update(driver.root, player, state, showLine, dt, hit)
     removeUnused()
     renderer.render(track.scene, camera)
@@ -154,6 +196,7 @@ export function createRenderer(canvas) {
   function dispose() {
     if (disposed) return
     disposed = true
+    trackGeneration++
     clearTimeout(warmup)
     for (const rig of seats.values()) rig.dispose()
     seats.clear()

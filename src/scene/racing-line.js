@@ -1,17 +1,13 @@
 import * as T from 'three'
-import { LENGTH, locate, wrap } from '../circuit/track.js'
-import { racingLine } from '../circuit/line.js'
-import { lineUse } from '../sim/sim.js'
-import { assistDemand, conditionFactor, lineDemand, pitRoute } from '../sim/guidance.js'
+import { defaultCircuit } from '../circuits/registry.js'
+import { simulationFor } from '../sim/sim.js'
+import { createGuidance } from '../sim/guidance.js'
 
-const sections = Math.ceil(LENGTH / 2)
-const step = LENGTH / sections
 const reach = 96
-const span = Math.ceil(reach / step) + 1
 
 // Repeat the first few sections beyond the line. One contiguous draw then
 // works on every lap, including the negative stations before a standing start.
-function ribbon() {
+function ribbon(sections, span, step, locate, racingLine, lineUse) {
   const positions = []
   const uv = []
   const indices = []
@@ -38,8 +34,15 @@ function ribbon() {
   return geometry
 }
 
-export function createRacingLine(scene, camera) {
-  const geometry = ribbon()
+export function createRacingLine(scene, camera, circuit = defaultCircuit) {
+  const { LENGTH, locate, wrap } = circuit.track
+  const { racingLine } = circuit.line
+  const { lineUse } = simulationFor(circuit)
+  const { assistDemand, conditionFactor, lineDemand, pitRoute } = createGuidance(circuit)
+  const sections = Math.ceil(LENGTH / 2)
+  const step = LENGTH / sections
+  const span = Math.ceil(reach / step) + 1
+  const geometry = ribbon(sections, span, step, locate, racingLine, lineUse)
   const material = new T.ShaderMaterial({
     transparent: true,
     depthWrite: false,

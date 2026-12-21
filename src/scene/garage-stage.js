@@ -6,7 +6,8 @@ import { positionInspection } from './showroom.js'
 export function createGarageStage(renderer, mobile) {
   let bay = null,
     loading = false,
-    wasActive = false
+    wasActive = false,
+    disposed = false
   const position = new T.Vector3(),
     rotation = new T.Quaternion(),
     target = new T.Vector3()
@@ -20,6 +21,13 @@ export function createGarageStage(renderer, mobile) {
         import('three/addons/lights/RectAreaLightUniformsLib.js'),
       ])
       const asset = await new GLTFLoader().loadAsync('/models/garage-bay.glb')
+      if (disposed) {
+        asset.scene.traverse((object) => {
+          object.geometry?.dispose()
+          for (const material of [object.material].flat()) material?.dispose()
+        })
+        return
+      }
       RectAreaLightUniformsLib.init()
       candidate = new T.Scene()
       candidate.name = 'Garage inspection bay'
@@ -89,6 +97,17 @@ export function createGarageStage(renderer, mobile) {
   }
 
   return {
+    dispose() {
+      disposed = true
+      if (!bay) return
+      bay.reflection.dispose()
+      bay.scene.traverse((object) => {
+        object.geometry?.dispose()
+        for (const material of [object.material].flat()) material?.dispose()
+        object.shadow?.dispose()
+      })
+      bay = null
+    },
     prepare(active) {
       // A fresh visit retries a failed request. A failed asset never traps the
       // driver behind a loading screen or creates a per-frame request loop.

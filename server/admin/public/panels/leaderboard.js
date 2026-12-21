@@ -16,6 +16,7 @@ export function render(body, { entries }, kit, state, refresh) {
   }
 
   state.board ??= ''
+  state.circuitId ??= ''
   state.visibility ??= 'all'
   state.search ??= ''
   state.start ??= 0
@@ -27,6 +28,13 @@ export function render(body, { entries }, kit, state, refresh) {
   const filters = h(
     'div',
     { class: 'lap-filters' },
+    h(
+      'select',
+      { 'aria-label': 'Circuit', onchange: (e) => filter('circuitId', e.target.value) },
+      ['', ...new Set(entries.map((entry) => entry.circuitId))].map((value) =>
+        h('option', { value, text: value || 'All circuits', selected: value === state.circuitId }),
+      ),
+    ),
     h(
       'select',
       { 'aria-label': 'Difficulty', onchange: (e) => filter('board', e.target.value) },
@@ -101,7 +109,7 @@ export function render(body, { entries }, kit, state, refresh) {
   }
 
   function row(entry) {
-    const { id, board, nickname, lap, gearbox, input, at, hidden } = entry
+    const { id, circuitId, board, nickname, lap, gearbox, input, at, hidden } = entry
     const action = hidden ? 'Restore' : 'Hide'
     return h(
       'li',
@@ -111,7 +119,7 @@ export function render(body, { entries }, kit, state, refresh) {
         'div',
         { class: 'lap-board' },
         boards[board],
-        h('small', { text: `${label(gearbox)} · ${label(input)}` }),
+        h('small', { text: `${circuitId} · ${label(gearbox)} · ${label(input)}` }),
       ),
       h('div', { class: 'lap-best' }, h('strong', { text: lap }), h('small', { text: kit.localTime(at) })),
       h(
@@ -135,6 +143,7 @@ export function render(body, { entries }, kit, state, refresh) {
     const matches = entries.filter(
       (e) =>
         (!state.board || e.board === state.board) &&
+        (!state.circuitId || e.circuitId === state.circuitId) &&
         (state.visibility === 'all' || e.hidden === (state.visibility === 'hidden')) &&
         (!query || e.nickname.toLowerCase().includes(query) || e.id.includes(query)),
     )

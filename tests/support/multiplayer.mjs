@@ -8,7 +8,10 @@ import { WebSocket } from 'ws'
 
 // Both the reconnect test and the dashboard oracle use the actual /race
 // protocol, a disposable stats volume and an OS-assigned port.
-export async function multiplayerServer(t) {
+export async function multiplayerServer(
+  t,
+  { cleanup = (dir) => rmSync(dir, { recursive: true, force: true }) } = {},
+) {
   const dir = mkdtempSync(join(tmpdir(), 'rgp-multiplayer-'))
   const env = { ...process.env, PORT: '0', PLAYER_DATA_DIR: dir, ADMIN_PASSWORD: randomUUID() }
   // The signed-in dashboard also loads Traffic. Keep it offline in tests.
@@ -22,7 +25,7 @@ export async function multiplayerServer(t) {
       server.kill()
       await exit
     }
-    rmSync(dir, { recursive: true, force: true })
+    cleanup(dir)
   })
   const [data] = await once(server.stdout, 'data', { signal: AbortSignal.timeout(5000) })
   const addr = '127.0.0.1:' + /listening on (\d+)/.exec(data)[1]

@@ -9,6 +9,7 @@ import { build } from './car-chassis.js'
 import { paintFinish } from './team-paint.js'
 import { fitBodywork } from './car-shape.js'
 import { TAU } from './car-geometry.js'
+import { defaultCircuit } from '../circuits/registry.js'
 
 // Each team's skins are formed from the same undamaged geometry. The four
 // contact patches, steering column and driver position stay aligned.
@@ -42,7 +43,7 @@ function contactTexture() {
   })
 }
 
-export function createCar(color, number, detail = true) {
+export function createCar(color, number, detail = true, circuit = defaultCircuit) {
   if (!chassis.has(detail)) chassis.set(detail, { ...build(detail), wheels: wheelGeometry(detail) })
   const geo = chassis.get(detail)
   const car = new THREE.Group()
@@ -284,7 +285,7 @@ export function createCar(color, number, detail = true) {
       if ((dashboardTime -= dt) <= 0 || state.pitService !== lastService) {
         lastService = state.pitService
         dashboardTime = 1 / 30
-        instruments(dashMap.image, state)
+        instruments(dashMap.image, state, circuit)
         dashMap.needsUpdate = true
       }
     }

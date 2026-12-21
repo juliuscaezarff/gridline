@@ -3,6 +3,7 @@
 import { difficulties } from '../race/difficulty.js'
 import { loadName } from './driver-name.js'
 import { weekStart } from './leaderboard-week.js'
+import { defaultCircuit, getCircuit, legacyCircuitId } from '../circuits/registry.js'
 
 const TOKEN = 'rgp1-leaderboard-token'
 const BEST = 'rgp1-board-weekly'
@@ -115,9 +116,15 @@ function migrate(key, week) {
   write(key, null)
 }
 
-export function lapReporter(changed = () => {}, now = Date.now) {
-  migrate(BEST, weekStart(now()))
-  migrate(PENDING, weekStart(now()))
+export function lapReporter(changed = () => {}, now = Date.now, circuitId = defaultCircuit.id) {
+  const circuit = getCircuit(circuitId)
+  // Existing Sepang local storage keys remain unchanged.
+  const bestKey = circuit.id === legacyCircuitId ? BEST : BEST + '-' + circuit.id
+  const pendingKey = circuit.id === legacyCircuitId ? PENDING : PENDING + '-' + circuit.id
+  if (circuit.id === legacyCircuitId) {
+    migrate(BEST, weekStart(now()))
+    migrate(PENDING, weekStart(now()))
+  }
   let outcomes = {}
   const sending = {}
   const queued = {}
@@ -128,7 +135,7 @@ export function lapReporter(changed = () => {}, now = Date.now) {
   }
 
   function retry(board) {
-    const lap = current(PENDING, board)
+    const lap = current(pendingKey, board)
     if (lap) return send(board, lap, outcomes)
     // Monday or another tab can clear the waiting lap while the panel
     // stays open. Retire the action without guessing what happened.
@@ -162,33 +169,33 @@ export function lapReporter(changed = () => {}, now = Date.now) {
     try {
       result = await call('/api/leaderboard/laps', {
         token,
-        body: { board, ms, gearbox, input, invalid: false, nickname },
+        body: { board, circuitId: circuit.id, ms, gearbox, input, invalid: false, nickname },
       })
     } catch {
       result = { status: 0 }
     }
     delete sending[board]
     const { status, json } = result
-    const pending = current(PENDING, board)
+    const pending = current(pendingKey, board)
     const sameWeek = pending?.week === lap.week
     if (status === 200 && json?.week?.best) {
-      const best = current(BEST, board)
+      const best = current(bestKey, board)
       if (lap.week === weekStart(now()) && (!best || json.week.best < best.ms))
-        write(BEST + '-' + board, JSON.stringify({ week: lap.week, ms: json.week.best }))
-      if (sameWeek && pending.ms >= json.week.best) write(PENDING + '-' + board, null)
+        write(bestKey + '-' + board, JSON.stringify({ week: lap.week, ms: json.week.best }))
+      if (sameWeek && pending.ms >= json.week.best) write(pendingKey + '-' + board, null)
       notify({ state: 'ranked', ms, result: json })
     } else if (status === 422 && json?.error === 'nickname') {
       // Keep the lap. Never clear the game-wide name or retry in a loop.
       notify({ state: 'needs-name', ms })
     } else if (status === 422) {
       refused.add(board + ms)
-      if (sameWeek && pending.ms === ms) write(PENDING + '-' + board, null)
+      if (sameWeek && pending.ms === ms) write(pendingKey + '-' + board, null)
       notify({ state: 'rejected', ms, error: json?.error })
     } else notify({ state: 'offline', ms })
 
     const next = queued[board]
     delete queued[board]
-    if (next && current(PENDING, board)?.ms === next.lap.ms && next.lap.week === weekStart(now()))
+    if (next && current(pendingKey, board)?.ms === next.lap.ms && next.lap.week === weekStart(now()))
       await send(board, next.lap, next.session)
   }
 
@@ -196,8 +203,8 @@ export function lapReporter(changed = () => {}, now = Date.now) {
     offer(board, seconds, { manual, input }) {
       const ms = Math.round(seconds * 1000)
       if (!Number.isSafeInteger(ms) || ms <= 0 || refused.has(board + ms)) return
-      const best = current(BEST, board)?.ms ?? Infinity
-      const pending = current(PENDING, board)?.ms ?? Infinity
+      const best = current(bestKey, board)?.ms ?? Infinity
+      const pending = current(pendingKey, board)?.ms ?? Infinity
       if (ms >= Math.min(best, pending)) {
         // A new race clears the panel, but a faster lap may still need a
         // name or an explicit retry. Keep any result from this race.
@@ -211,7 +218,7 @@ export function lapReporter(changed = () => {}, now = Date.now) {
         return
       }
       const lap = { ms, gearbox: manual ? 'manual' : 'automatic', input, week: weekStart(now()) }
-      write(PENDING + '-' + board, JSON.stringify(lap))
+      write(pendingKey + '-' + board, JSON.stringify(lap))
       void send(board, lap, outcomes)
     },
     outcome: (board) => outcomes[board] ?? null,
@@ -223,7 +230,10 @@ export function lapReporter(changed = () => {}, now = Date.now) {
     async board(board, period) {
       const token = secret(false)
       try {
-        const { status, json } = await call(`/api/leaderboard?board=${board}&period=${period}`, { token })
+        const { status, json } = await call(
+          `/api/leaderboard?board=${board}&period=${period}&circuit=${encodeURIComponent(circuit.id)}`,
+          { token },
+        )
         if (status !== 200 || !json) return null
         return json
       } catch {

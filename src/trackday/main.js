@@ -10,6 +10,7 @@ import { snapshots } from './motion.js'
 import { controls } from './controls.js'
 import { rankings } from './rankings.js'
 import * as view from './view.js'
+import { defaultCircuit, getCircuit } from '../circuits/registry.js'
 
 const canvas = document.querySelector('#world')
 const app = document.querySelector('#app')
@@ -25,6 +26,7 @@ let code = roomCode(invite)
 let choice = { carId: cars[0].id, name: 'Driver' }
 let sound = true
 let difficulty = defaultDifficulty
+let selectedCircuit = defaultCircuit
 let racingLine = true
 try {
   choice.name = plate(localStorage.getItem('trackday-name'))
@@ -121,8 +123,9 @@ function menu() {
   const help = room && modal
   const scroll = help?.scrollTop
   const lineFocused = help && document.activeElement === by('line')
-  const html = room && !editing ? view.lobby(room) : view.garage(choice, code, editing, difficulty)
-  show(view.bay(html, sound))
+  const html =
+    room && !editing ? view.lobby(room) : view.garage(choice, code, editing, difficulty, selectedCircuit)
+  show(view.bay(html, sound, selectedCircuit))
   if (help) {
     toggleHelp()
     if (lineFocused && !by('line').disabled) by('line').focus({ preventScroll: true })
@@ -209,11 +212,12 @@ function connect(type) {
     view.bay(
       `<h2>${type === 'create' ? 'Creating room…' : 'Joining room…'}</h2><button data-do="leave">Cancel</button>`,
       sound,
+      selectedCircuit,
     ),
   )
   try {
     const socket = trackdayLink(
-      { type, ...choice, ...(type === 'join' ? { code } : { difficulty }) },
+      { type, ...choice, ...(type === 'join' ? { code } : { difficulty, circuitId: selectedCircuit.id }) },
       {
         receive: (message) => {
           if (socket === link) receive(message)
@@ -234,7 +238,7 @@ function request(command) {
   if (!link?.ready || pending) return
   waitFor(command)
   pendingFocus = document.activeElement?.dataset
-  for (const id of ['start', 'laps', 'difficulty', 'save', 'again', 'edit']) {
+  for (const id of ['start', 'laps', 'difficulty', 'circuitId', 'save', 'again', 'edit']) {
     app.querySelectorAll(`[data-do="${id}"]`).forEach((el) => {
       el.disabled = true
     })
@@ -248,6 +252,11 @@ function seat(message) {
 }
 
 function grid(message) {
+  try {
+    selectedCircuit = getCircuit(message.circuitId ?? defaultCircuit.id)
+  } catch {
+    return leave('This circuit is unavailable in this version of the game.')
+  }
   const mine = seat(message)
   if (!mine) return leave('Your seat is unavailable. Join again.')
   room = message
@@ -263,7 +272,9 @@ function grid(message) {
   if (
     pending?.type === 'settings' &&
     message.host === message.you &&
-    (pending.laps !== message.laps || pending.difficulty !== message.difficulty)
+    (pending.laps !== message.laps ||
+      pending.difficulty !== message.difficulty ||
+      (pending.circuitId !== undefined && pending.circuitId !== message.circuitId))
   )
     return
   if (editing && !pending) return
@@ -276,6 +287,11 @@ function grid(message) {
 }
 
 function start(next) {
+  try {
+    selectedCircuit = getCircuit(next.circuitId ?? defaultCircuit.id)
+  } catch {
+    return leave('This circuit is unavailable in this version of the game.')
+  }
   release()
   if (editing) choice = seat(room)
   state = next
@@ -284,7 +300,7 @@ function start(next) {
   headlights = false
   camera = 'cabin'
   editing = false
-  show(view.instruments(sound))
+  show(view.instruments(sound, getCircuit(next.circuitId ?? defaultCircuit.id)))
   updateHud = view.dashboard(app, order, DT)
   reflectTools()
   startAudio()
@@ -426,9 +442,14 @@ function action(id, value) {
     $('#aids').textContent = view.aids[difficulty]
     return
   }
+  if (id === 'circuitId' && !room) {
+    selectedCircuit = getCircuit(value)
+    menu()
+    return
+  }
   if (id === 'practice') {
     remember()
-    start(race([{ id: 'solo', ...choice }], { laps: 0, difficulty }))
+    start(race([{ id: 'solo', ...choice }], { laps: 0, difficulty, circuitId: selectedCircuit.id }))
   }
   if (id === 'create' || id === 'join') connect(id)
   if (id === 'edit') {
@@ -444,11 +465,16 @@ function action(id, value) {
     startAudio()
     request({ type: id })
   }
-  if ((id === 'laps' || id === 'difficulty') && room.you === room.host && String(room[id]) !== value)
+  if (
+    (id === 'laps' || id === 'difficulty' || id === 'circuitId') &&
+    room.you === room.host &&
+    String(room[id]) !== value
+  )
     request({
       type: 'settings',
       laps: room.laps,
       difficulty: room.difficulty,
+      circuitId: room.circuitId,
       [id]: id === 'laps' ? Number(value) : value,
     })
 }

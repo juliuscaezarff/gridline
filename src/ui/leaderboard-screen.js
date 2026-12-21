@@ -23,7 +23,7 @@ export function own(board, outcome) {
   return '<p class="board-hint">Your best valid laps appear here under your driver name. Change it in the Garage.</p>'
 }
 
-export function render({ board, period, view, outcome }) {
+export function render({ board, period, view, outcome, circuitId = 'sepang' }) {
   return {
     header: `<h1>Leaderboard</h1>${tabs(
       'Difficulty',
@@ -36,6 +36,6 @@ export function render({ board, period, view, outcome }) {
     )}`,
     body: `<div id="board-rows">${rows({ board, period, view })}</div>
       <div id="board-own">${own(board, outcome)}</div>
-      <p class="board-share"><a href="/leaderboard?board=${board}&amp;period=${period}" target="_blank" rel="noopener">Open the shareable leaderboard</a></p>`,
+      <p class="board-share"><a href="/leaderboard?board=${board}&amp;period=${period}&amp;circuit=${encodeURIComponent(circuitId)}" target="_blank" rel="noopener">Open the shareable leaderboard</a></p>`,
   }
 }

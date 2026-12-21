@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { BOX_X, boxDistance, boxStation, teamOf } from '../circuit/pitlane.js'
+import { BOX_X, boxDistance, boxStation, teamOf } from '../circuits/sepang/pitlane.js'
 import { drivers } from '../race/roster.js'
 import { crewModels } from './pit-crew-models.js'
 import { build } from '../car/car-chassis.js'

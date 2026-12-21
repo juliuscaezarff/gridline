@@ -6,7 +6,7 @@ import { raceDay } from '../venue/event.js'
 import { daylightDirection } from '../scene/daylight.js'
 import { createRacingLine } from '../scene/racing-line.js'
 import { effects } from '../scene/effects.js'
-import { assistPace, condition } from '../sim/sim.js'
+import { simulationFor } from '../sim/sim.js'
 
 // Called on the templates and static scenery after all seats detach.
 export function release(root, resources = new Set()) {
@@ -193,11 +193,12 @@ function impactCue(scene) {
   }
 }
 
-export function sepang(mobile, camera) {
+export function sepang(mobile, camera, circuit) {
+  const { assistPace, condition } = simulationFor(circuit)
   const scene = new T.Scene()
   scene.name = 'Sepang'
-  const line = createRacingLine(scene, camera)
-  const fx = effects(scene, mobile)
+  const line = createRacingLine(scene, camera, circuit)
+  const fx = effects(scene, mobile, circuit)
   const cue = impactCue(scene)
   scene.background = new T.Color(0xb7d4ef)
   scene.fog = new T.FogExp2(0xadbfcf, 0.00194)

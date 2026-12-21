@@ -191,5 +191,12 @@ export function optics(renderer, mobile) {
     renderer.render(screen, lens)
     initial = false
   }
-  return { render }
+  return {
+    render,
+    dispose() {
+      target.dispose()
+      shader.dispose()
+      screen.traverse((object) => object.geometry?.dispose())
+    },
+  }
 }

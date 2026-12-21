@@ -1,3 +1,4 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DatabaseSync } from 'node:sqlite'
@@ -11,7 +12,7 @@ import {
   trends,
 } from '../support/traffic-history.js'
 import { activityFor, historyFor } from '../../server/admin/traffic/archive.js'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -301,7 +302,7 @@ test('a hard row cap is visible and never turns an unfinished day into history',
 
 test('saved daily counts survive a restart and a gap beyond log retention without any client fields', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'traffic-history-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeTempAfterTests(dir))
   const file = join(dir, 'players.sqlite')
   let clock = at
   const open = () => openHistory(file, { now: () => clock })
@@ -455,7 +456,7 @@ function database(t) {
   t.after(() => {
     history.close()
     db.close()
-    rmSync(dir, { recursive: true, force: true })
+    removeTempAfterTests(dir)
   })
   return { dir, file, history, db }
 }

@@ -17,8 +17,8 @@ import { inspectionControls } from './scene/showroom.js'
 import { drivers, grid, entry, biases, validBias } from './race/roster.js'
 import { defaultDifficulty, validDifficulty } from './race/difficulty.js'
 import { DT, play, race, rolling } from './race/race.js'
+import { defaultCircuit, getCircuit } from './circuits/registry.js'
 import { assistPace, condition } from './sim/sim.js'
-import { FAST_LANE, boxStation, teamOf } from './circuit/pitlane.js'
 import { controlHistory, present, raceView } from './net/prediction.js'
 import { raceLink } from './net/race-link.js'
 import { controller } from './ui/controls.js'
@@ -109,7 +109,7 @@ let screen = invite ? 'multi' : replay || !briefingStatus() ? 'briefing' : 'home
   laps = 1,
   qualifying = false,
   difficulty = defaultDifficulty,
-  best = store.get('sepang-best')
+  best = store.get(defaultCircuit.id + '-best')
 if (!drivers[driver]) driver = 0
 if (![0, 1, 2].includes(setup)) setup = 0
 // The driver name lives only in this browser. With storage blocked, a
@@ -161,7 +161,7 @@ let drag = null,
 // The in-game Leaderboard screen loads on demand. Lap reports never block.
 const boardView = { board: defaultDifficulty, period: 'all', view: undefined }
 let boardScreen = null
-const lapReports = lapReporter(lapChanged)
+let lapReports = lapReporter(lapChanged)
 let rankedLaps
 const viewing = () => !state && screen === 'inspect'
 // Online, the host chooses the session difficulty for everyone.
@@ -213,19 +213,31 @@ sound.mute(muted)
 
 // The menu, settings and driving lesson work without a 3D context. Only
 // start loading the circuit once there is something for it to display.
-let scene, loading
+let scene,
+  loading,
+  selectedCircuit = defaultCircuit,
+  circuitGeneration = 0
+sound.setCircuit(selectedCircuit)
 function prepareCircuit() {
   if (!loading) {
+    const circuit = selectedCircuit
+    const generation = circuitGeneration
     loading = import('./scene/scene.js')
-      .then(({ makeScene }) => makeScene(canvas))
+      .then(({ makeScene }) => makeScene(canvas, circuit))
       .then((world) => {
+        if (generation !== circuitGeneration) return world.dispose()
         // Compile the first frame before we start a race clock or join a room.
         world.draw({ driver, time: 0, dt: 0, angleOffset, compactMenu: screen !== 'home' })
         scene = world
         $('#cover').remove()
         lastDraw = -Infinity
       })
-      .catch(() => message('Circuit unavailable. Check your connection and WebGL 2 support.'))
+      .catch(() => {
+        if (generation === circuitGeneration) {
+          loading = null
+          message('Circuit unavailable. Check your connection and WebGL 2 support.')
+        }
+      })
   }
   return loading
 }
@@ -235,20 +247,24 @@ async function whenReady(next) {
   const dialog = document.createElement('dialog')
   dialog.className = 'circuit-load'
   dialog.setAttribute('aria-labelledby', 'load-title')
-  dialog.innerHTML = `<h2 id="load-title">Loading Sepang</h2>
+  dialog.innerHTML = `<h2 id="load-title">Loading ${selectedCircuit.name}</h2>
     <progress aria-label="Loading circuit"></progress>
     <form method="dialog"><button class="cmd" data-pad-back>Cancel</button></form>`
   app.append(dialog)
   dialog.addEventListener('close', () => dialog.remove(), { once: true })
   dialog.showModal()
-  await prepareCircuit()
+  let generation
+  do {
+    generation = circuitGeneration
+    await prepareCircuit()
+  } while (generation !== circuitGeneration && dialog.open && dialog.isConnected)
   // Escape, controller Back or a change of screen cancels the intent,
   // even if the shared asset request completes much later.
   if (!dialog.open || !dialog.isConnected) return
   if (!scene) {
     clearMessage()
     dialog.innerHTML = `<h2 id="load-title">Gridline</h2>${introduction}
-      <p>Sepang couldn’t load. Check your connection and enable WebGL 2, then try again.</p>
+      <p>${selectedCircuit.name} couldn’t load. Check your connection and enable WebGL 2, then try again.</p>
       <button class="cmd red" type="button">Retry</button>
       <form method="dialog"><button class="cmd" data-pad-back>Back</button></form>`
     const retry = dialog.querySelector('button')
@@ -302,6 +318,7 @@ function show(next) {
   if (screen === 'briefing') return showBriefing(app, slide, beforeHelp, hints)
   if (screen === 'tutorial') return lesson.render()
   app.innerHTML = menu({
+    circuit: selectedCircuit,
     screen,
     driver,
     setup,
@@ -321,7 +338,11 @@ function show(next) {
     preview: boardView,
     board:
       screen === 'leaderboard' &&
-      boardScreen?.render({ ...boardView, outcome: lapReports.outcome(boardView.board) }),
+      boardScreen?.render({
+        ...boardView,
+        circuitId: selectedCircuit.id,
+        outcome: lapReports.outcome(boardView.board),
+      }),
   })
   if (screen === 'help') selectBindings(app, app.hasAttribute('data-gamepad'), layout)
   if (screen === 'single' || viewing()) controllerHints()
@@ -483,7 +504,7 @@ function start(r) {
   then = performance.now()
   carry = 0
   angleOffset = 0
-  app.innerHTML = hud(muted)
+  app.innerHTML = hud(muted, selectedCircuit)
   controllerHints()
   if (rolling(r)) $('#toast').textContent = ''
   rankedLaps = lapTracker()
@@ -500,8 +521,13 @@ function solo(isPractice, drill = false) {
   practice = isPractice
   const line = grid([entry('you', { driver, setup, bias, manual, name: playerName })], !practice)
   if (!practice) line.splice(3, 0, line.shift())
-  const r = race(line, practice ? Infinity : laps, { qualifying: !practice && qualifying, difficulty })
+  const r = race(line, practice ? Infinity : laps, {
+    qualifying: !practice && qualifying,
+    difficulty,
+    circuitId: selectedCircuit.id,
+  })
   if (drill) {
+    const { FAST_LANE, boxStation, teamOf } = selectedCircuit.pitlane
     // Isolated, local-only pit practice. Start before the lap line for
     // every team. The first racing lap is still a complete timed lap.
     r.drill = true
@@ -533,7 +559,7 @@ function raceMenu(value) {
 function recordBest(session, car) {
   if (car.best && (!best || car.best < best)) {
     best = car.best
-    store.set('sepang-best', best)
+    store.set(selectedCircuit.id + '-best', best)
   }
   const lap = rankedLaps.take(session, car)
   if (lap) lapReports.offer(session.difficulty, lap, { manual: car.manual, input: lastDevice })
@@ -597,7 +623,7 @@ function readBoard(reuse = false) {
     if (boardView.request !== request) return
     boardView.view = view
     // Keep the focused control and the rest of the menu in place.
-    if (screen === 'home') $('.home-laps').innerHTML = homeRows(view)
+    if (screen === 'home') $('.home-laps').innerHTML = homeRows(view, selectedCircuit.name)
     if (screen === 'leaderboard') $('#board-rows').innerHTML = boardScreen.rows(boardView)
   })
 }
@@ -753,7 +779,18 @@ function openRoom(type, code) {
   const via = type === 'join' ? (code === linkedRoom() ? 'invite' : 'code') : undefined
   socket = raceLink(
     (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/race',
-    { type, code, via, driver, setup, bias, manual, name: playerName, mix: driverMix(app) },
+    {
+      type,
+      code,
+      via,
+      driver,
+      setup,
+      bias,
+      manual,
+      circuitId: selectedCircuit.id,
+      name: playerName,
+      mix: driverMix(app),
+    },
     {
       interrupted() {
         target = null
@@ -772,7 +809,40 @@ function openRoom(type, code) {
     },
   )
 }
+function selectCircuit(circuit) {
+  if (circuit !== selectedCircuit) {
+    const previousLoad = loading
+    circuitGeneration++
+    scene?.dispose()
+    scene = loading = null
+    best = store.get(circuit.id + '-best')
+    lapReports = lapReporter(lapChanged, Date.now, circuit.id)
+    boardView.view = undefined
+    boardView.request = null
+    selectedCircuit = circuit
+    sound.setCircuit(circuit)
+    // Do not build two renderers on the same canvas concurrently.
+    if (previousLoad) {
+      const generation = circuitGeneration
+      loading = Promise.resolve(previousLoad).then(() => {
+        if (generation !== circuitGeneration) return
+        loading = null
+        return prepareCircuit()
+      })
+    } else prepareCircuit()
+  }
+}
 function receivePacket(m, resumed) {
+  if ((m.type === 'lobby' || m.type === 'race') && m.circuitId) {
+    try {
+      selectCircuit(getCircuit(m.circuitId))
+    } catch {
+      disconnect()
+      show('multi')
+      message('This circuit is not available in this version of the game.')
+      return
+    }
+  }
   if (m.type === 'error') {
     message(m.message)
     if (!room) {
@@ -1084,6 +1154,12 @@ function action(a) {
     return show('room')
   }
   if (a === 'fill') return updateSettings({ fill: !(requestedSettings?.fill ?? room.fill) })
+  if (a.startsWith('circuit-')) {
+    const circuit = getCircuit(a.slice('circuit-'.length))
+    if (room) return updateSettings({ circuitId: circuit.id })
+    selectCircuit(circuit)
+    return show(screen)
+  }
   if (a === 'qualifying-off' || a === 'qualifying-one') {
     const enabled = a === 'qualifying-one'
     if (room) return updateSettings({ qualifying: enabled })

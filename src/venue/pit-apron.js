@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch } from './venue-batch.js'
-import { PIT_IN, PIT_OUT, PIT_LEFT, ENTRY, EXIT, pitStation } from '../circuit/pitlane.js'
+import { PIT_IN, PIT_OUT, PIT_LEFT, ENTRY, EXIT, pitStation } from '../circuits/sepang/pitlane.js'
 
 const white = 0xeeeae0,
   amber = 0xffb62c

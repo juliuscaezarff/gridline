@@ -10,7 +10,7 @@ import {
   upright,
   watcher,
 } from './venue-finish.js'
-import { BOX_X as boxX, PIT_IN, PIT_OUT, PIT_RIGHT, boxStation } from '../circuit/pitlane.js'
+import { BOX_X as boxX, PIT_IN, PIT_OUT, PIT_RIGHT, boxStation } from '../circuits/sepang/pitlane.js'
 
 // The car stops under the centre of the boom, 5.1 metres back from
 // the service board. Coordinates are shared with the illuminated faces.

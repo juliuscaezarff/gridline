@@ -26,9 +26,9 @@ export function write(el, value) {
 
 // Grid numbers stay with the seat, even for identical plates and models.
 // A new dashboard (and field) is created on rematch.
-export function standings(nodes, cars, you) {
+export function standings(nodes, cars, you, circuit) {
   const field = new Map(cars.map((car, index) => [car.id, index + 1]))
-  const drawMap = driverMap(nodes, field, you)
+  const drawMap = driverMap(nodes, field, you, circuit)
   const rows = new Map()
   for (const car of cars) {
     nodes.standings.insertAdjacentHTML(

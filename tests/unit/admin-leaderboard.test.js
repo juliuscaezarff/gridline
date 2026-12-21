@@ -5,9 +5,10 @@ import { ownerOf } from '../../server/leaderboard.js'
 import { openStore } from '../../server/leaderboard-store.js'
 import { lapTime } from '../../src/ui/leaderboard-view.js'
 import { fixture, listing, password, secret, seed, visibility } from '../support/admin-leaderboard.mjs'
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 
 async function harness(t, options) {
-  const local = fixture()
+  const local = fixture({ cleanup: removeTempAfterTests })
   t.after(() => local.close())
   let base = await local.start(options)
   let cookie

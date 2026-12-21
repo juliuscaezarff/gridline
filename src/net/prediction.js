@@ -3,10 +3,10 @@
 // so that a turn or paddle press in flight is not lost at the next snapshot.
 import { DT, rolling } from '../race/race.js'
 import { ROLL_SECONDS } from '../race/qualifying.js'
-import { sample } from '../circuit/track.js'
-import { PIT_LEFT } from '../circuit/pitlane.js'
-import { step } from '../sim/sim.js'
-import { pitDrive } from '../sim/pit-drive.js'
+import { defaultCircuit, getCircuit } from '../circuits/registry.js'
+import { simulationFor } from '../sim/sim.js'
+
+const circuitFor = (state) => getCircuit(state?.circuitId ?? defaultCircuit.id)
 
 const wrapAngle = (x) => Math.atan2(Math.sin(x), Math.cos(x))
 const moving = (c) => c.start === 'away' && !c.absent && !c.repair && !c.inPits && !c.finish && !c.wrecked
@@ -39,6 +39,7 @@ export function controlHistory() {
     return inputId
   }
   function replay(authority, now, snapshotAge, tick, packetAt, snapshot) {
+    const { step } = simulationFor(circuitFor(snapshot))
     const time = now * 0.001
     // IDs are consecutive and the queue only evicts from the front.
     const at = authority.inputId - samples[0]?.inputId
@@ -117,7 +118,7 @@ export function controlHistory() {
   }
 }
 
-function opponent(a, seconds) {
+function opponent(a, seconds, sample) {
   const p = sample(a.s),
     direction = a.hdg + a.slip
   const distance = a.v * seconds
@@ -136,6 +137,10 @@ function opponent(a, seconds) {
 }
 
 export function present(state, local, snapshot, history, now, packetAt, dt, input) {
+  const circuit = circuitFor(snapshot)
+  const { sample } = circuit.track
+  const { PIT_LEFT } = circuit.pitlane
+  const { step, pitDrive } = simulationFor(circuit)
   const age = Math.max(0, Math.min(0.18, (now - packetAt) * 0.001))
   if (rolling(snapshot)) {
     // The straight is deterministic. Follow it between broadcasts without
@@ -219,14 +224,14 @@ export function present(state, local, snapshot, history, now, packetAt, dt, inpu
       if (c.absent && !a.absent) delete c.absent
       continue
     }
-    const target = mine ? pose : opponent(a, seconds)
+    const target = mine ? pose : opponent(a, seconds, sample)
     if (Math.abs(target.s - c.s) >= 13) {
       Object.assign(c, a)
       continue
     }
     // Follow inertia between packets, then ease out small discrepancies.
     // Correct large discrepancies, new damage and resets immediately.
-    const last = mine ? { ...c } : opponent(c, dt)
+    const last = mine ? { ...c } : opponent(c, dt, sample)
     if (mine) {
       let t = Math.min(0.1, dt)
       while (t > 1e-6) {

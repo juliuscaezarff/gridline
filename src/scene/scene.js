@@ -1,11 +1,5 @@
 import * as T from 'three'
-import { addRoad } from '../venue/road.js'
-import { park } from '../venue/park.js'
-import { raceDay } from '../venue/event.js'
-import { teamOf, boxDistance, occupied } from '../circuit/pitlane.js'
-import { pitVisuals } from '../venue/pit-visuals.js'
-import { createPitCrew, pitMotion } from '../venue/pit-crew.js'
-import { addVenue } from '../venue/venue.js'
+import { defaultCircuit } from '../circuits/registry.js'
 import { createCar } from '../car/car.js'
 import { daylight, daylightDirection } from './daylight.js'
 import { positionInspection } from './showroom.js'
@@ -15,14 +9,17 @@ import { mirrors } from './mirrors.js'
 import { createRacingLine } from './racing-line.js'
 import { effects } from './effects.js'
 import { drivers } from '../race/roster.js'
-import { locate, sample, wrap, LENGTH } from '../circuit/track.js'
 const V = T.Vector3
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches
 const mobile = matchMedia('(pointer:coarse)').matches
 // Give input and progress UI a chance to paint between geometry batches.
 const yieldToMenu = () => globalThis.scheduler?.yield?.() ?? new Promise((done) => setTimeout(done, 0))
 
-export async function makeScene(canvas) {
+export async function makeScene(canvas, circuit = defaultCircuit) {
+  const { locate, sample, wrap, LENGTH } = circuit.track
+  const { teamOf, boxDistance, occupied } = circuit.pitlane
+  const { addRoad, park, raceDay, addVenue, pitVisuals, createPitCrew, pitMotion } =
+    await circuit.loadScenery()
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -39,17 +36,18 @@ export async function makeScene(canvas) {
   // Three renders an unloaded cutout as transparent. Slow or missing
   // scenery can fill in later without holding the driver at the menu.
   const scenery = new T.TextureLoader().setPriority('low')
-  const crowd = scenery.load('/crowd.webp')
-  const staff = scenery.load('/track-crew.webp')
-  const trees = scenery.load('/trees.webp')
+  const textures = circuit.textures
+  const crowd = scenery.load(textures.crowd)
+  const staff = scenery.load(textures.staff)
+  const trees = scenery.load(textures.trees)
   const [sky, road, norm, grit, grass, gravel, clouds] = await Promise.all([
-    load.loadAsync('/sky.jpg'),
-    load.loadAsync('/asphalt.jpg'),
-    load.loadAsync('/normal.jpg'),
-    load.loadAsync('/tarmac.webp'),
-    load.loadAsync('/grass.webp'),
-    load.loadAsync('/gravel.webp'),
-    load.loadAsync('/selangor.jpg'),
+    load.loadAsync(textures.sky),
+    load.loadAsync(textures.asphalt),
+    load.loadAsync(textures.normal),
+    load.loadAsync(textures.grit),
+    load.loadAsync(textures.grass),
+    load.loadAsync(textures.gravel),
+    load.loadAsync(textures.clouds),
   ])
   for (const tex of [grass, crowd, gravel]) {
     tex.colorSpace = T.SRGBColorSpace
@@ -110,10 +108,10 @@ export async function makeScene(canvas) {
   raceDay(scene, grit, crowd, staff)
   await yieldToMenu()
   orderScenery(scene, skyShell)
-  const daylightMap = daylight(renderer, scene, skyShell, mobile)
+  const daylightMap = daylight(renderer, scene, skyShell, mobile, circuit)
   const lens = optics(renderer, mobile)
   const garage = createGarageStage(renderer, mobile)
-  const player = createCar(drivers[0].color, drivers[0].num)
+  const player = createCar(drivers[0].color, drivers[0].num, true, circuit)
   scene.add(player)
   await yieldToMenu()
   const crews = []
@@ -145,9 +143,9 @@ export async function makeScene(canvas) {
     updatePit(driver, boxTaken)
   }
   const rearView = mirrors(renderer, scene, player, mobile)
-  const updateLine = createRacingLine(scene, camera)
+  const updateLine = createRacingLine(scene, camera, circuit)
   const others = []
-  const fx = effects(scene, mobile)
+  const fx = effects(scene, mobile, circuit)
   let lastCar = null
   let selected = 0,
     inCar = false,
@@ -246,7 +244,7 @@ export async function makeScene(canvas) {
         const n = other.i
         if (!others[n]) {
           const { color, num } = drivers[other.driver]
-          const model = createCar(color, num, false)
+          const model = createCar(color, num, false, circuit)
           model.userData.driver = other.driver
           others[n] = model
           scene.add(model)
@@ -341,5 +339,27 @@ export async function makeScene(canvas) {
     lens.render(scene, camera, car, dt, changed)
     if (!menu && virtualMirror) rearView.display(virtualMirror, H)
   }
-  return { draw }
+  function dispose() {
+    garage.dispose()
+    rearView.dispose()
+    lens.dispose?.()
+    daylightMap.dispose()
+    const resources = new Set()
+    scene.traverse((object) => {
+      if (object.geometry) resources.add(object.geometry)
+      if (object.isInstancedMesh) resources.add(object)
+      if (object.shadow) resources.add(object.shadow)
+      for (const material of [object.material].flat()) {
+        if (!material) continue
+        resources.add(material)
+        for (const value of Object.values(material)) if (value?.isTexture) resources.add(value)
+      }
+    })
+    for (const texture of [sky, road, norm, grit, grass, gravel, clouds, crowd, staff, trees])
+      resources.add(texture)
+    for (const resource of resources) resource.dispose()
+    renderer.resetState()
+    renderer.dispose()
+  }
+  return { draw, dispose }
 }

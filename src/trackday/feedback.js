@@ -1,17 +1,9 @@
-import {
-  boxDistance,
-  ENTRY,
-  EXIT,
-  HAND_BACK,
-  occupied,
-  PIT_IN,
-  PIT_OUT,
-  PIT_SPEED,
-  pitStation,
-} from '../circuit/pitlane.js'
+import { defaultCircuit } from '../circuits/registry.js'
 import { ARM, damageReport, flat, FLOOR, repairTime, TYRE } from '../sim/damage.js'
 
-export function pitCue(car, cars, hard) {
+export function pitCue(car, cars, hard, circuit = defaultCircuit) {
+  const { boxDistance, ENTRY, EXIT, HAND_BACK, occupied, PIT_IN, PIT_OUT, PIT_SPEED, pitStation } =
+    circuit.pitlane
   if (car.wrecked || car.repair || car.finish || car.dnf) return ''
   const s = pitStation(car.s)
   const metres = (distance) => Math.max(0, Math.round(distance)) + ' m'

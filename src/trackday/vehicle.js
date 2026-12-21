@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { cleanName } from '../net/name-rules.js'
-import { locate, sample } from '../circuit/track.js'
+import { defaultCircuit } from '../circuits/registry.js'
 import { ARM, TYRE, corners, flat, undamaged } from '../sim/damage.js'
 
 const pristine = undamaged()
 
-export function place(root, car) {
+export function place(root, car, circuit = defaultCircuit) {
+  const { locate, sample } = circuit.track
   const p = locate(car.s, car.d, 0.006)
   const pitch = Math.atan((sample(car.s + 1.5).y - sample(car.s - 1.5).y) / 3)
   root.rotation.set(pitch, -(p.angle + car.hdg), 0, 'YXZ')

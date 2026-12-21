@@ -1,4 +1,4 @@
-import { LENGTH, wrap } from '../circuit/track.js'
+import { defaultCircuit, getCircuit } from '../circuits/registry.js'
 import { sourceBank } from '../audio/audio-sources.js'
 import { TYRE, flat } from '../sim/damage.js'
 
@@ -229,6 +229,7 @@ export function createAudio() {
   }
   function update(state, you, dt) {
     if (!active) return
+    const { LENGTH, wrap } = getCircuit(state.circuitId ?? defaultCircuit.id).track
     if (state.tick < lastTick) silence()
     lastTick = state.tick
     const driver = state.cars.find((car) => car.id === you)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { locate, sample } from '../circuit/track.js'
+import { locate, sample } from '../circuits/sepang/track.js'
 
 const point = (s, d, h) => {
   const { x, y, z } = locate(s, d, h)

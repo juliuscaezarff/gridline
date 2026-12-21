@@ -1,10 +1,11 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { request } from 'node:http'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { WebSocket } from 'ws'
@@ -26,7 +27,7 @@ function harness(t, { dataDir = true, railway = false } = {}) {
       child.kill()
       await done
     }
-    rmSync(dir, { recursive: true, force: true })
+    removeTempAfterTests(dir)
   })
   return {
     file: join(dir, 'players.sqlite'),
@@ -82,6 +83,18 @@ function browser(base, { ip = '203.0.113.' + ++clients, nickname = 'Driver' } = 
   }
 }
 const body = async (response) => ({ status: response.status, json: await response.json() })
+
+test('leaderboard reads and writes validate the circuit ID', async (t) => {
+  const h = harness(t)
+  const base = await h.start()
+  const me = browser(base)
+  assert.equal((await me.lap({ circuitId: 'unknown' })).status, 422)
+  assert.equal((await fetch(base + '/api/leaderboard?board=hard&circuit=unknown')).status, 400)
+  assert.equal((await me.lap({ circuitId: 'sepang' })).status, 200)
+  const view = await body(await fetch(base + '/api/leaderboard?board=hard&circuit=sepang'))
+  assert.equal(view.json.circuitId, 'sepang')
+  assert.equal(view.json.total, 1)
+})
 
 test('laps outside the rules are rejected', async (t) => {
   const base = await harness(t, { railway: true }).start()
@@ -275,7 +288,7 @@ test('the CLI lists, hides and unhides entries on the same data directory', asyn
   await rude.lap({ ms: 125000, board: 'beginner' })
   const listed = h.cli('--list')
   assert.ok(listed.ok, listed.err)
-  assert.match(listed.out, /^ENTRY +BOARD +LAP +NICKNAME/m)
+  assert.match(listed.out, /^ENTRY +CIRCUIT +BOARD +LAP +NICKNAME/m)
   assert.match(listed.out, /^3 entries$/m)
   const line = listed.out.split('\n').find((l) => / hard /.test(l) && l.includes('Rude Driver'))
   assert.match(line, /1:52\.250 +Rude Driver +manual +keyboard .* shown$/)

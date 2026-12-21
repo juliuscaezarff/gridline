@@ -209,7 +209,7 @@
 #app[data-gamepad] [data-pad-choice] button:focus {
   outline: none;
 }
-#app[data-gamepad] :is(.garage .stepper, .transmission, .difficulty) {
+#app[data-gamepad] :is(.garage .stepper, .transmission, .difficulty, .circuit-choice) {
   scroll-margin-block: 7px;
 }
 #app[data-gamepad] [data-pad-step]:focus {

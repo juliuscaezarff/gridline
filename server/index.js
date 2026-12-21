@@ -21,6 +21,7 @@ import { grid, entry, gridSize } from '../src/race/roster.js'
 import { defaultDifficulty, validDifficulty } from '../src/race/difficulty.js'
 import { startingInput } from '../src/race/start.js'
 import { DT, race, play } from '../src/race/race.js'
+import { defaultCircuit, getCircuit } from '../src/circuits/registry.js'
 const root = resolve('dist')
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -160,6 +161,7 @@ function lobby(room, choiceOwner) {
       fill: room.fill,
       qualifying: room.qualifying,
       difficulty: room.difficulty,
+      circuitId: room.circuitId,
     })
 }
 function broadcast(room) {
@@ -298,9 +300,16 @@ wss.on('connection', (ws) => {
       }
       if (m.type === 'create') {
         if (rooms.size >= 80) return fail('All rooms are busy. Try again shortly.')
+        let circuit
+        try {
+          circuit = getCircuit(m.circuitId ?? defaultCircuit.id)
+        } catch {
+          return fail('Circuit unavailable.')
+        }
         const code = newCode()
         room = {
           code,
+          circuitId: circuit.id,
           sockets: [],
           away: new Map(),
           laps: 1,
@@ -351,6 +360,13 @@ wss.on('connection', (ws) => {
       }
       if (!host) return
       if (m.type === 'settings') {
+        if (m.circuitId !== undefined) {
+          try {
+            room.circuitId = getCircuit(m.circuitId).id
+          } catch {
+            return fail('Circuit unavailable.')
+          }
+        }
         if ([1, 3, 5].includes(m.laps)) room.laps = m.laps
         if (typeof m.fill === 'boolean') room.fill = m.fill
         if (typeof m.qualifying === 'boolean') room.qualifying = m.qualifying
@@ -364,6 +380,7 @@ wss.on('connection', (ws) => {
         room.state = race(grid(players, room.fill), room.laps, {
           qualifying: room.qualifying,
           difficulty: room.difficulty,
+          circuitId: room.circuitId,
         })
         room.controls = {}
         room.frame = 0

@@ -10,7 +10,7 @@ import {
   PIT_RIGHT,
   PIT_SPEED,
   teamOf,
-} from '../circuit/pitlane.js'
+} from '../circuits/sepang/pitlane.js'
 
 function canvasTexture(w, h) {
   const canvas = document.createElement('canvas')

@@ -74,5 +74,12 @@ export function mirrors(renderer, scene, player, mobile) {
     renderer.setViewport(vp)
     renderer.autoClear = clear
   }
-  return { update, display }
+  return {
+    update,
+    display,
+    dispose() {
+      target.dispose()
+      material.dispose()
+    },
+  }
 }

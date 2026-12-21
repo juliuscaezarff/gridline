@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { sample } from '../circuit/track.js'
+import { defaultCircuit } from '../circuits/registry.js'
 
 const { clamp, radToDeg } = T.MathUtils
 const offset = new T.Vector3()
@@ -63,7 +63,8 @@ export function driverView(camera) {
     lastHits,
     age = 0,
     lean = 0
-  return function drive(rig, car, view, dt, reducedMotion = false) {
+  return function drive(rig, car, view, dt, reducedMotion = false, circuit = defaultCircuit) {
+    const { sample } = circuit.track
     const { root, model, cabin, chase } = rig
     const cut = previous !== root.id || Math.abs(car.s - lastS) > 14 || !dt
     previous = root.id

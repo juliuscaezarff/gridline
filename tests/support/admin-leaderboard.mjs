@@ -11,7 +11,7 @@ export const listing = '/admin/api/panels/leaderboard'
 export const visibility = '/admin/api/leaderboard/visibility'
 export const secret = 'a4'.repeat(16)
 
-export function fixture() {
+export function fixture({ cleanup = (dir) => rmSync(dir, { recursive: true, force: true }) } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'rgp-admin-laps-'))
   const file = join(dir, 'players.sqlite')
   let child
@@ -46,7 +46,7 @@ export function fixture() {
     },
     async close() {
       await stop()
-      rmSync(dir, { recursive: true, force: true })
+      cleanup(dir)
     },
   }
 }
