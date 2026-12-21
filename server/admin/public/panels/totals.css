@@ -1,0 +1,50 @@
+#panel-totals .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#panel-totals .tiles.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+}
+#panel-totals .tile {
+  padding: 12px;
+  overflow-wrap: anywhere;
+}
+#panel-totals .wide .value {
+  font-size: 32px;
+}
+#panel-totals .tile dt {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+#panel-totals .split,
+#panel-totals .coverage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-variant-numeric: tabular-nums;
+}
+#panel-totals .coverage {
+  justify-content: space-between;
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+#panel-totals time,
+#panel-totals b {
+  color: var(--ink);
+  font-weight: 700;
+}
+#panel-totals time,
+#panel-totals .coverage b {
+  display: inline-block;
+}
+@media (min-width: 760px) {
+  #panel-totals .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #panel-totals .tile {
+    padding: 14px;
+  }
+  #panel-totals .tile dt {
+    font-size: 13px;
+  }
+}
