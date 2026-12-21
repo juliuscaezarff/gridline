@@ -1,0 +1,120 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { clutchPractice, practiceLights } from '../../src/race/launch-practice.js'
+
+function arm(lesson) {
+  lesson.input(true, false)
+  assert.equal(lesson.phase, 'add')
+  lesson.input(true, true)
+  assert.equal(lesson.phase, 'wait')
+}
+
+function ready(lesson) {
+  arm(lesson)
+  const lights = new Set()
+  for (let ms = 0; ms < 8000; ms += 50) lights.add(lesson.frame(ms))
+  assert.deepEqual([...lights], [0, 1, 2, 3, 4, 5])
+  assert.equal(lesson.phase, 'go')
+}
+
+test('the lesson waits to be armed, shows every grid light and waits indefinitely for a release', () => {
+  const lesson = clutchPractice()
+  for (let ms = 0; ms < 20000; ms += 100) assert.equal(lesson.frame(ms), 0)
+  assert.equal(lesson.phase, 'ready')
+  lesson.input(true, false)
+  for (let ms = 20000; ms < 40000; ms += 100) assert.equal(lesson.frame(ms), 0)
+  assert.equal(lesson.phase, 'add')
+  ready(lesson)
+  lesson.frame(120000)
+  assert.equal(lesson.phase, 'go')
+  lesson.input(false, true)
+  assert.equal(lesson.phase, 'drive')
+  lesson.frame(120100)
+  lesson.frame(120399)
+  assert.equal(lesson.phase, 'drive')
+  lesson.frame(120400)
+  assert.equal(lesson.phase, 'success')
+})
+
+test('practice lights match the grid cadence with a variable fifth red and no automatic launch', () => {
+  const lights = practiceLights()
+  for (let ms = 0; ms < 5200; ms += 100) assert.equal(lights(ms), Math.floor((ms + 400) / 1000))
+  for (let ms = 5200; ms < 7200; ms += 100) assert.ok([5, 'go'].includes(lights(ms)))
+  assert.equal(lights(7200), 'go')
+  assert.equal(lights(9000), 'go')
+  const stalled = practiceLights()
+  assert.equal(stalled(0), 0)
+  assert.equal(stalled(18000), 0)
+})
+
+test('gas alone waits indefinitely, adding clutch arms the lights and a powered jump can retry on held gas', () => {
+  const lesson = clutchPractice()
+  lesson.input(false, true)
+  for (let ms = 0; ms < 10000; ms += 100) assert.equal(lesson.frame(ms), 0)
+  assert.equal(lesson.phase, 'gas')
+  assert.equal(lesson.error, null)
+  lesson.input(true, true)
+  assert.equal(lesson.phase, 'wait')
+  for (let ms = 0; ms <= 5000; ms += 100) lesson.frame(ms)
+  lesson.input(false, true)
+  assert.equal(lesson.error, 'jump')
+  assert.equal(lesson.phase, 'gas')
+  assert.equal(lesson.frame(10000), 0)
+  lesson.input(true, true)
+  assert.equal(lesson.error, null)
+  assert.equal(lesson.phase, 'wait')
+  assert.equal(lesson.frame(10001), 0)
+  for (let ms = 10100; ms < 18000; ms += 100) lesson.frame(ms)
+  assert.equal(lesson.phase, 'go')
+  lesson.input(false, true)
+  lesson.frame(18000)
+  lesson.frame(18500)
+  assert.equal(lesson.phase, 'success')
+  lesson.input(false, false)
+  assert.equal(lesson.phase, 'complete')
+})
+
+test('an unpowered clutch release, simultaneous lift and cancellation never count as a jump', () => {
+  const lesson = clutchPractice()
+  lesson.input(true, false)
+  lesson.input(false, false)
+  assert.equal(lesson.phase, 'ready')
+  assert.equal(lesson.error, null)
+  lesson.input(true, true)
+  assert.equal(lesson.phase, 'wait')
+  lesson.input(false, false)
+  assert.equal(lesson.error, 'lift')
+  arm(lesson)
+  lesson.input(true, false)
+  assert.equal(lesson.error, 'lift')
+  lesson.input(false, false)
+  assert.equal(lesson.phase, 'ready')
+  assert.equal(lesson.error, 'lift')
+  arm(lesson)
+  lesson.cancel()
+  assert.equal(lesson.error, 'interrupt')
+  assert.equal(lesson.phase, 'ready')
+})
+
+test('lifting both, losing the gas or cancelling after GO never supplies a clean release', () => {
+  for (const release of ['both', 'gas', 'together', 'cancel']) {
+    const lesson = clutchPractice()
+    ready(lesson)
+    if (release === 'both') lesson.input(false, false)
+    else if (release === 'gas') lesson.input(true, false)
+    else {
+      lesson.input(false, true)
+      lesson.frame(8200)
+      if (release === 'cancel') lesson.cancel()
+      else lesson.input(false, false)
+    }
+    lesson.frame(10000)
+    assert.equal(lesson.error, release === 'cancel' ? 'interrupt' : 'lift')
+    lesson.input(false, false)
+    assert.equal(lesson.phase, 'ready')
+    assert.equal(lesson.frame(15000), 0)
+    lesson.input(false, true)
+    assert.equal(lesson.phase, 'gas')
+    assert.equal(lesson.frame(25000), 0)
+  }
+})
