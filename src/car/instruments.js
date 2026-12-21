@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { boxDistance, HAND_BACK, pitStation } from '../circuit/pitlane.js'
+import { defaultCircuit } from '../circuits/registry.js'
 import { gearInfo, engineSpeed, revLightOn } from '../sim/transmission.js'
 import { flat, TYRE, ARM } from '../sim/damage.js'
 
@@ -64,7 +64,8 @@ export function shiftLights() {
 }
 
 // The dash and HUD use the same telemetry, including pre-start revs.
-export function instruments(screen, car) {
+export function instruments(screen, car, circuit = defaultCircuit) {
+  const { boxDistance, HAND_BACK, pitStation } = circuit.pitlane
   const ctx = screen.getContext('2d')
   const rpm = engineSpeed(car)
   const gear = car.start === 'grid' ? 'N' : car.gear || gearInfo(car.v).gear

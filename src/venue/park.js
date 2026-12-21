@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch } from './venue-batch.js'
 import { verge } from './surfaces.js'
-import { sample, locate, LENGTH } from '../circuit/track.js'
+import { sample, locate, LENGTH } from '../circuits/sepang/track.js'
 import { terraceAt } from './terraces.js'
 import { planting } from './vegetation.js'
 

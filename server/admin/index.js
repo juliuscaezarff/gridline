@@ -54,7 +54,7 @@ function loadPanels() {
 // A read-only connection for panels. A missing table or file reads as null.
 function reader(file) {
   let db
-  return function read(fn) {
+  function read(fn) {
     if (!file || !sqlite) return null
     try {
       db ??= new sqlite.DatabaseSync(file, { readOnly: true })
@@ -68,6 +68,11 @@ function reader(file) {
       return null
     }
   }
+  read.close = () => {
+    db?.close()
+    db = undefined
+  }
+  return read
 }
 
 function send(res, status, type, body) {
@@ -279,7 +284,7 @@ export function createAdmin({
     return send(res, 404, TEXT, 'Not found')
   }
 
-  return async function handle(req, res, url) {
+  async function handle(req, res, url) {
     const path = url.pathname
     if (path !== '/admin' && !path.startsWith('/admin/')) return false
     for (const [name, value] of Object.entries(headers)) res.setHeader(name, value)
@@ -292,6 +297,8 @@ export function createAdmin({
     }
     return true
   }
+  handle.close = () => read.close()
+  return handle
 }
 
 // Without ADMIN_PASSWORD the server never sees an admin route: every /admin

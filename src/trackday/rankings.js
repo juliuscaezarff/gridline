@@ -5,14 +5,16 @@ import { weekStart } from '../net/leaderboard-week.js'
 import { defaultDifficulty } from '../race/difficulty.js'
 import { rankPanel } from '../ui/leaderboard-panel.js'
 import { boards, rankText } from '../ui/leaderboard-view.js'
+import { defaultCircuit, getCircuit, legacyCircuitId } from '../circuits/registry.js'
 
 const pendingPrefix = 'rgp1-board-pending-'
 
 // Read-only hint for a return to the garage after a reload or rematch.
 // Only the GP reporter can offer, retry, replace or clear a waiting lap.
-function waiting(board, name) {
+function waiting(board, name, circuitId = defaultCircuit.id) {
   try {
-    const lap = JSON.parse(localStorage.getItem(pendingPrefix + board))
+    const prefix = circuitId === legacyCircuitId ? pendingPrefix : pendingPrefix + circuitId + '-'
+    const lap = JSON.parse(localStorage.getItem(prefix + board))
     if (lap?.week === weekStart(Date.now()) && Number.isSafeInteger(lap.ms))
       return { state: name ? 'pending' : 'needs-name', ms: lap.ms }
   } catch {}
@@ -58,11 +60,17 @@ function askName(slot, saved) {
 }
 
 export function rankings(app, { device, driving, notify, signal }) {
-  const reports = lapReporter(changed)
+  let circuitId = defaultCircuit.id
+  let reports = lapReporter(changed)
   let board, tracker, seat, finished
   let invalid = ''
 
   function begin(state, you) {
+    const nextCircuit = getCircuit(state.circuitId ?? defaultCircuit.id)
+    if (circuitId !== nextCircuit.id) {
+      circuitId = nextCircuit.id
+      reports = lapReporter(changed, Date.now, circuitId)
+    }
     board = state.difficulty
     seat = you
     finished = null
@@ -122,13 +130,13 @@ export function rankings(app, { device, driving, notify, signal }) {
     let needsName = false
     let target = board
     for (const key of boards) {
-      const outcome = reports.outcome(key) || waiting(key, name)
+      const outcome = reports.outcome(key) || waiting(key, name, circuitId)
       if (outcome) target ??= key
       needsName ||= outcome?.state === 'needs-name'
       html += rankPanel(outcome, key)
     }
     if (!name && !needsName) html += '<button data-a="board-name">Rank lap</button>'
-    html += `<a href="/leaderboard?board=${boards.includes(target) ? target : defaultDifficulty}" target="_blank" rel="noopener noreferrer">GP leaderboard ↗</a>`
+    html += `<a href="/leaderboard?board=${boards.includes(target) ? target : defaultDifficulty}&amp;circuit=${encodeURIComponent(circuitId)}" target="_blank" rel="noopener noreferrer">GP leaderboard ↗</a>`
     panel.innerHTML = html
   }
 

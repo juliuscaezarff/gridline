@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch } from './venue-batch.js'
-import { locate, sample, LENGTH } from '../circuit/track.js'
+import { locate, sample, LENGTH } from '../circuits/sepang/track.js'
 import { weathered } from './surfaces.js'
 import { paint } from './road.js'
 import { grandstand, terraces, terraceAt } from './terraces.js'

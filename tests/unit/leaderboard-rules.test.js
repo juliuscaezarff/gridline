@@ -21,6 +21,7 @@ test('the three boards are the game difficulties', () => {
 test('a valid lap passes with its tags', () => {
   assert.deepEqual(checkLap(lap()), {
     ok: true,
+    circuitId: 'sepang',
     board: 'intermediate',
     ms: 118234,
     gearbox: 'automatic',

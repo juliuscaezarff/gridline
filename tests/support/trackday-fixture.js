@@ -22,6 +22,7 @@ probe.grid = (you = 'me', host = you, difficulty = 'intermediate') => ({
   you,
   host,
   laps: 1,
+  circuitId: 'sepang',
   difficulty,
   players: [
     { id: 'me', name: 'Rapid', carId: 'venue' },

@@ -1,11 +1,11 @@
 // Home shows only public places, never the extra personal row.
 import { boardName, escape, lapTime, periodName } from './leaderboard-view.js'
 
-export function homeRows(view) {
+export function homeRows(view, circuitName = 'Sepang') {
   if (view === undefined) return 'Loading lap times…'
   if (!Array.isArray(view?.entries)) return 'Lap times unavailable right now.'
   if (!view.entries.length)
-    return '<div class="home-empty"><strong>No ranked laps yet</strong><span>Set the first time at Sepang.</span></div>'
+    return `<div class="home-empty"><strong>No ranked laps yet</strong><span>Set the first time at ${escape(circuitName)}.</span></div>`
   return view.entries
     .slice(0, 3)
     .map(
@@ -15,10 +15,10 @@ export function homeRows(view) {
     .join('')
 }
 
-export function homeLeaderboard({ board, view }, chevron) {
+export function homeLeaderboard({ board, view }, chevron, circuitName = 'Sepang') {
   return `<aside class="home-board" aria-labelledby="home-board-title">
     <div class="home-scope"><h2 id="home-board-title">Leaderboard</h2><span>${boardName(board)} · ${periodName.all}</span></div>
-    <div class="home-laps" aria-live="polite">${homeRows(view)}</div>
+    <div class="home-laps" aria-live="polite">${homeRows(view, circuitName)}</div>
     <button data-a="leaderboard">View full leaderboard${chevron}</button>
   </aside>`
 }

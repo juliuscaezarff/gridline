@@ -1,10 +1,10 @@
 import * as T from 'three'
-import { mergeLane, outerEdge, divided } from '../circuit/pitlane.js'
+import { mergeLane, outerEdge, divided } from '../circuits/sepang/pitlane.js'
 import { pitBlend, pitDividers } from './pit-apron.js'
 import { roadSurface, weathered, verge } from './surfaces.js'
 import { catchFence, guardrail, galvanised, kerb } from './trackside.js'
 import { Batch } from './venue-batch.js'
-import { LENGTH, TURNS, locate, sample } from '../circuit/track.js'
+import { LENGTH, TURNS, locate, sample } from '../circuits/sepang/track.js'
 const vec = (s, d, h = 0) => {
   const p = locate(s, d, h)
   return [p.x, p.y, p.z]

@@ -22,6 +22,19 @@ function fresh(t) {
 }
 const names = (view) => view.entries.map((e) => [e.rank, e.nickname, e.ms])
 
+test('existing Sepang records and independent circuit namespaces remain separate', (t) => {
+  const store = fresh(t)
+  const driver = owner('driver')
+  store.submit(driver, lap(120000, { nickname: 'Driver' }), monday)
+  store.submit(driver, lap(110000, { nickname: 'Driver', circuitId: 'fixture' }), monday)
+  assert.equal(store.board({ board: 'hard', circuitId: 'sepang' }, monday).you, null)
+  assert.equal(store.board({ board: 'hard', circuitId: 'sepang', owner: driver }, monday).you.ms, 120000)
+  assert.equal(store.board({ board: 'hard', circuitId: 'fixture', owner: driver }, monday).you.ms, 110000)
+  assert.equal(store.board({ board: 'hard', circuitId: 'fixture', period: 'week' }, monday).total, 1)
+  assert.equal(store.list({ circuitId: 'sepang' }).length, 1)
+  assert.equal(store.list({ circuitId: 'fixture' }).length, 1)
+})
+
 test('a slower lap never replaces a faster one', (t) => {
   const store = fresh(t)
   const me = owner('me')
@@ -145,6 +158,7 @@ test('hidden entries disappear from both views and stay hidden', (t) => {
   assert.deepEqual(Object.keys(rude).sort(), [
     'at',
     'board',
+    'circuitId',
     'gearbox',
     'hidden',
     'id',

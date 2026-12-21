@@ -1,9 +1,10 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -27,10 +28,10 @@ function fixture(t) {
   t.after(() => {
     db.close()
     stats.close()
-    rmSync(dir, { recursive: true, force: true })
+    removeTempAfterTests(dir)
   })
   const cli = () =>
-    execFileSync('npm', ['run', '--silent', 'player-count'], {
+    execFileSync(process.execPath, ['server/player-count.js'], {
       env: { ...process.env, PLAYER_DATA_DIR: dir },
       encoding: 'utf8',
     })
@@ -157,7 +158,10 @@ test('only authenticated aggregates cross the retention API', async (t) => {
   const server = createServer((req, res) => admin(req, res, new URL(req.url, 'http://localhost')))
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
-  t.after(() => server.close())
+  t.after(() => {
+    server.close()
+    admin.close()
+  })
   const base = 'http://127.0.0.1:' + server.address().port
   const api = base + '/admin/api/panels/retention'
   assert.equal((await fetch(api)).status, 401)

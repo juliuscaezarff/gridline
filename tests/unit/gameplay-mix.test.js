@@ -1,8 +1,9 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { DatabaseSync } from 'node:sqlite'
@@ -103,7 +104,7 @@ test('a failed browser report cannot interrupt a start', (t) => {
 
 test('gameplay tracking has its own start time and keeps it after a restart', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'rgp-mix-start-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeTempAfterTests(dir))
   const file = join(dir, 'players.sqlite')
   const db = new DatabaseSync(file)
   try {
@@ -372,7 +373,7 @@ function harness(t) {
   }
   t.after(async () => {
     await stop()
-    rmSync(dir, { recursive: true, force: true })
+    removeTempAfterTests(dir)
   })
   return {
     stop,

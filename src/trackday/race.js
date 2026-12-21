@@ -1,13 +1,15 @@
 import { DT, order as gpOrder } from '../race/race.js'
 import { validDifficulty } from '../race/difficulty.js'
 import { drive, field, retire } from './driving.js'
+import { defaultCircuit, getCircuit } from '../circuits/registry.js'
 
 export { DT }
 const countdown = 3
 const secondsPerLap = 600
 const finishWindow = 180
 
-export function race(players, { laps = 1, difficulty } = {}) {
+export function race(players, { laps = 1, difficulty, circuitId = defaultCircuit.id } = {}) {
+  const circuit = getCircuit(circuitId)
   if (![0, 1, 3, 5].includes(laps)) laps = 1
   difficulty = validDifficulty(difficulty)
   return {
@@ -15,7 +17,8 @@ export function race(players, { laps = 1, difficulty } = {}) {
     tick: laps ? -countdown / DT : 0,
     laps,
     difficulty,
-    cars: field(players, difficulty),
+    circuitId: circuit.id,
+    cars: field(players, difficulty, circuit.id),
     done: false,
   }
 }

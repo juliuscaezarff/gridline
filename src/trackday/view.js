@@ -1,7 +1,8 @@
 import { escapeHtml as esc, NAME_MAX } from '../net/name-rules.js'
 import { carById, cars } from './roster.js'
 import { difficulties, validDifficulty } from '../race/difficulty.js'
-import { circuit } from './map.js'
+import { circuitMap } from './map.js'
+import { defaultCircuit, getCircuit, listCircuits } from '../circuits/registry.js'
 import { classifiedTime, clock, standings, write } from './standings.js'
 import { aids as drivingAids, condition, diagram, faults, gripCue, pitCue } from './feedback.js'
 
@@ -38,11 +39,11 @@ export function soundTool(sound) {
   return tool('sound', `Turn sound ${sound ? 'off' : 'on'} (M)`, sound ? 'sound' : 'muted')
 }
 
-export function bay(panel, sound) {
+export function bay(panel, sound, circuit = defaultCircuit) {
   return `<section class="panel"><div class="stack">
     <header>
       <h1><svg aria-hidden="true" viewBox="0 0 74 40"><path d="M0 37 18 4h46q13 0 5 13l-5 8H49l8 12H39L26 17h27l2-4H27L14 37z"/></svg>Gridline <em>Track Day</em></h1>
-      <div class="venue"><img src="/malaysia.svg" alt="Malaysia">Sepang International Circuit</div>
+      <div class="venue" data-short="${esc(circuit.name)}"><img src="${esc(circuit.flag)}" alt="${esc(circuit.country)}">${esc(circuit.displayName)}</div>
     </header>${panel}
     <small class="pad-hint">D-pad Move · A / × Select · B / ○ Back · LB / RB Car</small>
     </div></section>
@@ -65,7 +66,7 @@ export function selection(carId) {
       .join('')}</div>`
 }
 
-export function garage(choice, code, edit, difficulty) {
+export function garage(choice, code, edit, difficulty, circuit = defaultCircuit) {
   const create = command('create', 'Create room', !code, 'create')
   const join = `<div class="join">
     <input id="code" aria-label="Room code" placeholder="Code" value="${esc(code)}" maxlength="5" spellcheck="false" autocomplete="off" autocapitalize="characters" enterkeyhint="go">
@@ -75,7 +76,7 @@ export function garage(choice, code, edit, difficulty) {
     <label class="plate"><span class="label">Plate name</span>
       <input id="name" autocomplete="off" spellcheck="false" maxlength="${NAME_MAX}" value="${esc(choice.name)}" placeholder="Driver" enterkeyhint="done">
     </label>
-    ${edit ? '' : levels(difficulty, 'Difficulty · Solo &amp; new rooms')}
+    ${edit ? '' : circuitSelect(circuit.id, true) + levels(difficulty, 'Difficulty · Solo &amp; new rooms')}
     <div class="actions">${
       edit
         ? command('save', 'Save choice', true) + '<button class="subtle" data-do="back">Cancel</button>'
@@ -99,6 +100,24 @@ const options = (field, choices, active) =>
     )
     .join('')}</div>`
 
+function circuitSelect(id, choose) {
+  const selected = getCircuit(id)
+  const circuits = listCircuits()
+  // The bay header already identifies the only circuit. Show controls when
+  // there is a real choice, keeping the phone garage compact in the meantime.
+  if (circuits.length === 1) return ''
+  return `<div class="setting" role="group" aria-label="Circuit"><span class="label">Circuit${choose ? '' : ' · Host choice'}</span>${
+    choose
+      ? `<div class="picks">${circuits
+          .map(
+            (item) =>
+              `<button data-do="circuitId" data-value="${esc(item.id)}" aria-pressed="${item.id === id}"${circuits.length === 1 ? ' disabled' : ''}>${esc(item.name)}</button>`,
+          )
+          .join('')}</div>`
+      : `<strong>${esc(selected.name)}</strong>`
+  }</div>`
+}
+
 function levels(value, label) {
   const active = validDifficulty(value)
   return `<div class="levels" role="group" aria-labelledby="difficulty-label" aria-describedby="aids">
@@ -111,7 +130,7 @@ function levels(value, label) {
   </div>`
 }
 
-export function lobby({ code, players, you, host, laps, difficulty }) {
+export function lobby({ code, players, you, host, laps, difficulty, circuitId = defaultCircuit.id }) {
   const active = validDifficulty(difficulty)
   const own = you === host
   return `<button data-do="copy" class="copy" aria-label="Copy invite link for room ${esc(code)}">
@@ -126,6 +145,7 @@ export function lobby({ code, players, you, host, laps, difficulty }) {
       )
       .join('')}</div>
     <button class="change" data-do="edit">Change car &amp; plate ${icon('next')}</button>
+    ${circuitSelect(circuitId, own)}
     ${
       own
         ? `<div class="setting" role="group" aria-label="Laps">
@@ -139,8 +159,9 @@ export function lobby({ code, players, you, host, laps, difficulty }) {
     ${leave()}`
 }
 
-export function results({ cars, host }, you, order) {
-  return `<section class="overlay"><div class="sheet"><div class="label">Sepang · Race results</div>
+export function results({ cars, host, circuitId }, you, order) {
+  const circuit = getCircuit(circuitId ?? defaultCircuit.id)
+  return `<section class="overlay"><div class="sheet"><div class="label">${esc(circuit.name)} · Race results</div>
     <h2>Classification</h2>
     ${[...cars]
       .sort(order)
@@ -189,7 +210,7 @@ export function help(racing, solo, difficulty, showLine) {
   </section></div>`
 }
 
-export function instruments(sound) {
+export function instruments(sound, circuit = defaultCircuit) {
   const hold = (id, text) => `<button tabindex="-1" data-hold="${id}" aria-label="${id}">${text}</button>`
   return `<div id="hud">
     <div class="timing" id="board">
@@ -199,7 +220,7 @@ export function instruments(sound) {
     <div class="tools">
       ${tool('camera', 'Switch camera (C)')}${tool('lights', 'Headlights (H)')}${tool('reset', 'Recover and repair (R)')}${soundTool(sound)}${tool('menu', 'Race menu (Esc)')}
     </div>
-    <div class="track-map">${circuit}<div id="map-key"><span>You</span><span>Grid no.</span></div></div>
+    <div class="track-map">${circuitMap(circuit).html}<div id="map-key"><span>You</span><span>Grid no.</span></div></div>
     <div class="signals">
       <div id="cue" role="status"></div>
       <div id="grip"></div>
@@ -235,10 +256,11 @@ export function dashboard(root, order, dt) {
   const set = (key, value) => write(nodes[key], value)
   let updateField, hits, impactUntil
   return (state, you, input) => {
+    const circuit = getCircuit(state.circuitId ?? defaultCircuit.id)
     const { cars, tick, laps } = state
     const car = cars.find((c) => c.id === you)
     const sorted = [...cars].sort(order)
-    updateField ??= standings(nodes, cars, you)
+    updateField ??= standings(nodes, cars, you, circuit)
     updateField(sorted, car, laps)
 
     const time = tick * dt
@@ -282,7 +304,7 @@ export function dashboard(root, order, dt) {
       if (car.impact) impactUntil = time + 1
     }
     set('grip', gripCue(car, car.impact > 0.05 || time < impactUntil))
-    set('routecue', pitCue(car, cars, difficulty === 'hard'))
+    set('routecue', pitCue(car, cars, difficulty === 'hard', circuit))
     const report = faults(car, !laps)
     nodes.faults.toggleAttribute('hidden', !report)
     if (report) {

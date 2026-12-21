@@ -1,7 +1,6 @@
-import { divided } from '../circuit/pitlane.js'
 import { repairTime } from '../sim/damage.js'
-import { LENGTH } from '../circuit/track.js'
-import { makeCar, collisions, botInput, resetCar, step } from '../sim/sim.js'
+import { defaultCircuit, getCircuit } from '../circuits/registry.js'
+import { simulationFor } from '../sim/sim.js'
 import { advanceClock, gridClock, launch, onGrid } from './start.js'
 import { unassisted, validDifficulty } from './difficulty.js'
 import {
@@ -17,9 +16,9 @@ export const DT = 1 / 60
 export const neutral = { steer: 0, gas: 0, brake: 0, clutch: false }
 export const rolling = (state) => state.phase === 'qualifying' && state.tick * DT < ROLL_SECONDS
 
-function field(entries, away) {
+function field(entries, away, simulation) {
   return entries.map((p, i) => ({
-    ...makeCar(i),
+    ...simulation.makeCar(i),
     ...p,
     manual: !p.bot && p.manual === true,
     lap: 0,
@@ -32,14 +31,20 @@ function field(entries, away) {
     reaction: null,
   }))
 }
-export function race(entries, laps, { qualifying = false, difficulty = 'hard' } = {}) {
+export function race(
+  entries,
+  laps,
+  { qualifying = false, difficulty = 'hard', circuitId = defaultCircuit.id } = {},
+) {
+  const circuit = getCircuit(circuitId)
   const practice = !Number.isFinite(laps)
   const phase = practice ? 'practice' : qualifying ? 'qualifying' : 'race'
   difficulty = validDifficulty(difficulty)
-  const cars = field(entries, practice || qualifying)
+  const cars = field(entries, practice || qualifying, simulationFor(circuit))
   if (phase === 'qualifying') cars.forEach(flyingStart)
   return {
     cars,
+    circuitId: circuit.id,
     laps,
     phase,
     difficulty,
@@ -69,6 +74,10 @@ function finish(car, time) {
 }
 export function play(state, controls, deadline = Infinity) {
   if (state.done) return
+  const circuit = getCircuit(state.circuitId ?? defaultCircuit.id)
+  const { LENGTH } = circuit.track
+  const { divided } = circuit.pitlane
+  const { botInput, resetCar, step, collisions } = simulationFor(circuit)
   const tick = state.tick
   if (rolling(state)) {
     // The whole field rolls on isolated straights, including
@@ -172,7 +181,7 @@ export function play(state, controls, deadline = Infinity) {
   }
   if (qualifying) {
     if (sessionTime(time) >= SESSION_SECONDS || state.cars.every((c) => c.finish)) {
-      state.cars = field(qualifiedEntries(state.cars), false)
+      state.cars = field(qualifiedEntries(state.cars), false, simulationFor(circuit))
       state.phase = 'lineup'
       state.tick = 0
     }

@@ -12,16 +12,19 @@ registerPanel({
     // The shared store can only serve an admin handler for that same database.
     if (!file || file !== dataFile) return { entries: null }
     try {
-      const entries = listEntries().map(({ id, board, nickname, ms, gearbox, input, at, hidden }) => ({
-        id,
-        board,
-        nickname,
-        lap: lapTime(ms),
-        gearbox,
-        input,
-        at,
-        hidden,
-      }))
+      const entries = listEntries().map(
+        ({ id, circuitId, board, nickname, ms, gearbox, input, at, hidden }) => ({
+          id,
+          circuitId,
+          board,
+          nickname,
+          lap: lapTime(ms),
+          gearbox,
+          input,
+          at,
+          hidden,
+        }),
+      )
       return { entries }
     } catch {
       return { entries: null }

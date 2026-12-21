@@ -3,12 +3,27 @@
 import { randomInt } from 'node:crypto'
 import { join } from 'node:path'
 import { weekStart } from '../src/net/leaderboard-week.js'
+import { legacyCircuitId } from '../src/circuits/registry.js'
 
 const KEEP_WEEKS = 8
 const WEEK = 7 * 86400000
 const handle = 'abcdefghjkmnpqrstuvwxyz23456789'
 const newId = () => Array.from({ length: 8 }, () => handle[randomInt(handle.length)]).join('')
 const date = (at) => new Date(at).toISOString().slice(0, 10)
+// Preserve the original Sepang keys so existing records need no rewrite.
+// Other circuits use a disjoint namespace inside the indexed board key.
+function storageBoard(board, circuitId = legacyCircuitId) {
+  if (typeof circuitId !== 'string' || !/^[a-z0-9-]+$/.test(circuitId))
+    throw new RangeError('Invalid circuit ID')
+  if (typeof board !== 'string' || !/^[a-z0-9-]+$/.test(board)) throw new RangeError('Invalid board')
+  return circuitId === legacyCircuitId ? board : `${circuitId}:${board}`
+}
+function publicBoard(key) {
+  const separator = key.indexOf(':')
+  return separator < 0
+    ? { circuitId: legacyCircuitId, board: key }
+    : { circuitId: key.slice(0, separator), board: key.slice(separator + 1) }
+}
 
 const schema = `
 CREATE TABLE IF NOT EXISTS leaderboard_entries (
@@ -118,7 +133,12 @@ export function openStore(file, { readOnly = false, timeout = 0 } = {}) {
   return {
     // One entry per browser per board, replaced only by a faster lap. The
     // weekly row follows the same rule within the current UTC week.
-    submit(owner, { board, ms, gearbox, input, nickname }, now = Date.now()) {
+    submit(
+      owner,
+      { board: requestedBoard, circuitId = legacyCircuitId, ms, gearbox, input, nickname },
+      now = Date.now(),
+    ) {
+      const board = storageBoard(requestedBoard, circuitId)
       const week = weekStart(now)
       return transaction(() => {
         // The browser owns the name. Only lap entries carry a copy.
@@ -157,7 +177,8 @@ export function openStore(file, { readOnly = false, timeout = 0 } = {}) {
         const entry = entryOf(owner, board)
         const current = weekOf(owner, board, week)
         return {
-          board,
+          board: requestedBoard,
+          circuitId,
           best: entry.ms,
           improved: improved > 0,
           rank: entry.hidden ? null : rankOf(entry),
@@ -170,7 +191,11 @@ export function openStore(file, { readOnly = false, timeout = 0 } = {}) {
       })
     },
     // Top entries plus the viewer's own row, even below the top 50.
-    board({ board, period = 'all', owner, limit = 50 }, now = Date.now()) {
+    board(
+      { board: requestedBoard, circuitId = legacyCircuitId, period = 'all', owner, limit = 50 },
+      now = Date.now(),
+    ) {
+      const board = storageBoard(requestedBoard, circuitId)
       const week = weekStart(now)
       const rows =
         period === 'week'
@@ -193,7 +218,8 @@ export function openStore(file, { readOnly = false, timeout = 0 } = {}) {
           you = publicRow({ ...own, board }, rankOf({ ...own, board }, period === 'week' ? week : undefined))
       }
       return {
-        board,
+        board: requestedBoard,
+        circuitId,
         period,
         week,
         total,
@@ -202,7 +228,8 @@ export function openStore(file, { readOnly = false, timeout = 0 } = {}) {
       }
     },
     // Owner tools. The handle is not secret, but no public view shows it.
-    list({ board, hidden } = {}) {
+    list({ board, circuitId, hidden } = {}) {
+      const key = board === undefined ? null : storageBoard(board, circuitId)
       return query(
         'list',
         `SELECT e.id, e.board, e.nickname, e.ms, e.gearbox, e.input, e.at, e.hidden
@@ -210,8 +237,9 @@ export function openStore(file, { readOnly = false, timeout = 0 } = {}) {
          WHERE (? IS NULL OR e.board = ?) AND (? IS NULL OR e.hidden = ?)
          ORDER BY e.board, e.ms, e.at, e.id`,
       )
-        .all(board ?? null, board ?? null, hidden === undefined ? null : 1, hidden ? 1 : 0)
-        .map((row) => ({ ...row, hidden: row.hidden === 1 }))
+        .all(key, key, hidden === undefined ? null : 1, hidden ? 1 : 0)
+        .map((row) => ({ ...row, ...publicBoard(row.board), hidden: row.hidden === 1 }))
+        .filter((row) => circuitId === undefined || row.circuitId === circuitId)
     },
     hide(id) {
       return (

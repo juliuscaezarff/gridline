@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { locate, sample } from '../circuit/track.js'
+import { locate, sample } from '../circuits/sepang/track.js'
 import { graphite, white, silver, steel, teal } from './venue-finish.js'
 
 // Satellite viewing areas outside the runoffs. Distances measure along the

@@ -3,7 +3,7 @@ import { engineSpeed } from '../sim/sim.js'
 import { cleanName } from '../net/name-rules.js'
 import { carById } from './roster.js'
 
-export function field(players, difficulty) {
+export function field(players, difficulty, circuitId) {
   const entries = players.map(({ id, carId, name }, i) => {
     if (!carById(carId)) throw new RangeError('Unknown Track Day car')
     return {
@@ -20,7 +20,7 @@ export function field(players, difficulty) {
   })
   // GP practice supplies the same Balanced Automatic cars already in 'away'.
   // Track Day holds them stationary through its own three-second countdown.
-  const { cars } = race(entries, Infinity, { difficulty })
+  const { cars } = race(entries, Infinity, { difficulty, circuitId })
   for (const car of cars) car.rpm = engineSpeed(car)
   return cars
 }

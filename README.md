@@ -140,7 +140,8 @@ Three.js draws the original cars, scenery, crew, mirrors, instruments and damage
 | --- | --- |
 | `index.html`, `src/main.js` | Page shell and client entry |
 | `src/sim/` | Car physics, contact, damage, gearbox and driving guidance. Shared by the browser, the server and the tests |
-| `src/circuit/` | Sepang centreline, racing line and pit lane geometry |
+| `src/circuits/` | Circuit registry and Sepang centreline, racing line and pit lane geometry |
+| `src/circuit/` | Compatibility exports for existing circuit consumers |
 | `src/race/` | Race clock, start lights and launch, qualifying, difficulty, roster and launch practice. The server imports these |
 | `src/net/` | WebSocket link and client-side prediction |
 | `src/car/` | Three.js car model, liveries, team paint, brand artwork, tyres and steering-wheel instruments |

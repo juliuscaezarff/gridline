@@ -156,6 +156,7 @@ async function desktop() {
     carId: 'venue',
     name: 'Rapid',
     difficulty: 'beginner',
+    circuitId: 'sepang',
   })
   await page.evaluate(() => probe.receive(probe.grid('me', 'me', 'beginner')))
   await capture(page, 'lobby')
@@ -180,6 +181,7 @@ async function desktop() {
       type: 'settings',
       laps: room.laps,
       difficulty: room.difficulty,
+      circuitId: room.circuitId,
       [field]: value,
     })
     // An unrelated lobby broadcast cannot acknowledge our pending request.

@@ -1,20 +1,10 @@
 import { logo, description, guideLink } from './welcome.js'
 import { homeLeaderboard } from './home-leaderboard.js'
 import { layoutPicker } from './bindings.js'
-import { sample, LENGTH, wrap } from '../circuit/track.js'
+import { defaultCircuit, getCircuit, listCircuits } from '../circuits/registry.js'
 import { damageReport, ARM, TYRE, flat, FLOOR } from '../sim/damage.js'
 import { gearInfo, engineSpeed } from '../sim/sim.js'
-import {
-  EXIT,
-  PIT_IN,
-  PIT_OUT,
-  HAND_BACK,
-  PIT_SPEED,
-  boxDistance,
-  pitStation,
-  occupied,
-} from '../circuit/pitlane.js'
-import { pitRoute } from '../sim/guidance.js'
+import { createGuidance } from '../sim/guidance.js'
 import { order, officialTime, DT, serviceDuration } from '../race/race.js'
 import {
   ROLL_SECONDS,
@@ -75,24 +65,45 @@ export function clock(seconds) {
     String(ms % 1000).padStart(3, '0')
   )
 }
-const point = (s) => {
-  const { x, z } = sample(s)
-  return [Math.round((x * 0.58 + z * 0.815) * 0.178), Math.round((z * 0.58 - x * 0.815) * 0.178)]
+const maps = new WeakMap()
+function trackMap(circuit) {
+  if (maps.has(circuit)) return maps.get(circuit)
+  const { sample, LENGTH } = circuit.track
+  const point = (s) => {
+    const { x, z } = sample(s)
+    return [Math.round((x * 0.58 + z * 0.815) * 0.178), Math.round((z * 0.58 - x * 0.815) * 0.178)]
+  }
+  const trace = Array.from({ length: 490 }, (_, i) => point((i * LENGTH) / 490))
+  const bounds = [0, 1]
+    .map((axis) => trace.map((p) => p[axis]))
+    .map((a) => [Math.min(...a) - 10, Math.max(...a) + 10])
+  const box = [...bounds.map((a) => a[0]), ...bounds.map((a) => a[1] - a[0])].join(' ')
+  const route = 'M' + trace.map((p) => p.join(',')).join('L') + 'Z'
+  const map = (hud = false) =>
+    `<svg class="map" viewBox="${box}"><path d="${route}" fill="none" stroke="#03080eb0" stroke-width="8" stroke-linejoin="round"/><path d="${route}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>${hud ? '<g id="tags" aria-hidden="true"></g><g id="dots"></g>' : `<circle cx="${trace[0][0]}" cy="${trace[0][1]}" r="6" fill="#ff372c"/>`}</svg>`
+  const result = { point, bounds, map }
+  maps.set(circuit, result)
+  return result
 }
-const trace = Array.from({ length: 490 }, (_, i) => point((i * LENGTH) / 490))
-const bounds = [0, 1]
-  .map((axis) => trace.map((p) => p[axis]))
-  .map((a) => [Math.min(...a) - 10, Math.max(...a) + 10])
-const box = [...bounds.map((a) => a[0]), ...bounds.map((a) => a[1] - a[0])].join(' ')
-const route = 'M' + trace.map((p) => p.join(',')).join('L') + 'Z'
-const map = (hud = false) =>
-  `<svg class="map" viewBox="${box}"><path d="${route}" fill="none" stroke="#03080eb0" stroke-width="8" stroke-linejoin="round"/><path d="${route}" fill="none" stroke="#fff" stroke-width="4.5" stroke-linejoin="round"/>${hud ? '<g id="tags" aria-hidden="true"></g><g id="dots"></g>' : `<circle cx="${trace[0][0]}" cy="${trace[0][1]}" r="6" fill="#ff372c"/>`}</svg>`
 function card(d) {
   return `<span class="number" style="--team:${d.color}">${d.num}</span><span class="driver-text"><strong>${d.name}</strong><small><em style="background:${d.color}"></em>${d.team}</small></span>`
 }
-const track = `<div class="venue">${map()}<div><strong>Sepang International Circuit</strong><small><i class="flag"></i> Malaysia <span>5.543 km</span>15 turns</small></div></div>`
 const lapsSelect = (laps, choose = true) =>
   `<div class="lapselect" data-pad-choice role="group" aria-label="Laps">Laps ${choose ? [1, 3, 5].map((n) => `<button data-a="laps-${n}" aria-pressed="${n === laps}" class="${n === laps ? 'active' : ''}">${n}</button>`).join('') : laps}</div>`
+function circuitSelect(selected, choose = true) {
+  const circuit = getCircuit(selected)
+  const circuits = listCircuits()
+  return `<div class="circuit-choice" role="group" aria-label="Circuit"><div><small>Circuit${choose ? '' : ' · Host choice'}</small>${choose ? '' : `<b>${escapeHtml(circuit.name)}</b>`}</div>${
+    choose
+      ? `<div class="levels" data-pad-choice>${circuits
+          .map(
+            (item) =>
+              `<button data-a="circuit-${escapeHtml(item.id)}" aria-pressed="${item.id === selected}"${circuits.length === 1 ? ' disabled' : ''}>${escapeHtml(item.name)}</button>`,
+          )
+          .join('')}</div>`
+      : ''
+  }</div>`
+}
 function qualifyingSelect(enabled, choose = true) {
   const options = choose
     ? `<div data-pad-choice role="group" aria-label="Qualifying">
@@ -156,7 +167,10 @@ export function menu({
   suggestion = '',
   preview,
   board,
+  circuit = defaultCircuit,
 }) {
+  const { map } = trackMap(circuit)
+  const track = `<div class="venue">${map()}<div><strong>${escapeHtml(circuit.displayName)}</strong><small><img class="flag" src="${escapeHtml(circuit.flag)}" alt=""> ${escapeHtml(circuit.country)} <span>${(circuit.track.LENGTH / 1000).toFixed(3)} km</span>${circuit.track.TURNS.length} turns</small></div></div>`
   const d = drivers[driver]
   if (screen === 'inspect')
     return `<div class="inspect-view">
@@ -188,13 +202,13 @@ export function menu({
           )
           .join('') +
         `<div class="home-guides"><button data-a="slides">Quick tutorial</button>${guideLink}</div>` +
-        homeLeaderboard(preview, icon('right'))
+        homeLeaderboard(preview, icon('right'), circuit.name)
       break
     case 'garage':
       body = `<div class="garage-title"><h1>Garage</h1><button data-a="inspect">${icon('inspect')} Inspect car</button></div>${garageStep('Team', 'team', `<em style="background:${d.color}"></em>${d.team}`)}${garageStep('Driver', 'driver', '#' + d.num + ' ' + d.name)}${garageStep('Car setup', 'setup', setups[setup])}${garageStep('Brake balance', 'bias', bias.toFixed(1) + '% front')}<div class="transmission"><small>Gearbox</small><div data-pad-choice role="group" aria-label="Gearbox">${['Automatic', 'Manual'].map((mode, i) => `<button data-a="transmission-${i ? 'manual' : 'auto'}" aria-pressed="${Boolean(i) === manual}">${mode}</button>`).join('')}</div></div><label class="name-field"><small>Driver name</small><input id="driver-name" aria-describedby="name-visibility" maxlength="${NAME_MAX * 2}" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${escapeHtml(name)}" placeholder="${escapeHtml(suggestion)}"></label><p><span id="name-visibility">Your name is public on the leaderboard.</span> ${['Balanced grip and top speed.', 'Extra cornering grip at the cost of top speed.', 'Higher top speed with less grip in corners.'][setup]} ${bias < 56 ? 'More rotation, easier to lock the rears.' : bias > 57 ? 'Stable under braking, easier to lock the fronts.' : 'Balanced brake response.'}</p>${cmd('save', 'Confirm', 'red', 'arrow')}`
       break
     case 'single':
-      body = `<h1>Single player</h1>${lapsSelect(laps)}${difficultySelect(difficulty, manual)}${qualifyingSelect(qualifying)}${cmd('go', qualifying ? 'Start qualifying' : 'Race 7 opponents', 'red', 'flag')}${cmd('practice', 'Free practice')}${cmd('pit-drill', 'Pit stop practice')}${cmd('garage', 'Change car & driver')}<p>${qualifying ? 'After qualifying, release the pedals. ' : ''}Hold Shift + W or <span data-pad-hint="launch"></span>. Release clutch at lights-out. Jump start +5 s. ${manual ? 'Manual gearbox · Q / E or <span data-pad-hint="shifts"></span>. ' : ''}${best ? 'Personal best ' + clock(best) : ''}</p>`
+      body = `<h1>Single player</h1>${circuitSelect(circuit.id)}${lapsSelect(laps)}${difficultySelect(difficulty, manual)}${qualifyingSelect(qualifying)}${cmd('go', qualifying ? 'Start qualifying' : 'Race 7 opponents', 'red', 'flag')}${cmd('practice', 'Free practice')}${cmd('pit-drill', 'Pit stop practice')}${cmd('garage', 'Change car & driver')}<p>${qualifying ? 'After qualifying, release the pedals. ' : ''}Hold Shift + W or <span data-pad-hint="launch"></span>. Release clutch at lights-out. Jump start +5 s. ${manual ? 'Manual gearbox · Q / E or <span data-pad-hint="shifts"></span>. ' : ''}${best ? 'Personal best ' + clock(best) : ''}</p>`
       break
     case 'multi':
       body = `<h1>Multiplayer</h1>${cmd('create', 'Create room', 'red', 'multi')}<label for="code">Join a private race</label><div class="join"><input id="code" autocomplete="off" spellcheck="false" maxlength="5" placeholder="Room code" value="${invite}"><button data-a="join">Join ${icon('arrow')}</button></div>${cmd('garage', 'Change car & driver')}<p>${busy ? 'Connecting…' : 'Up to 8 drivers per room. Share the link or code with friends.'}</p>`
@@ -212,7 +226,7 @@ export function menu({
    <div class="roster" role="list" aria-label="Connected players">${roster.join('')}</div>
    <p class="room-hint">${hint}</p>
  </div>
- <div class="roomopts"${hard ? ' data-hard' : ''}>${lapsSelect(room.laps, host)}<button data-a="fill" ${host ? '' : 'disabled'}>AI field · ${room.fill ? 'On' : 'Off'}</button></div>
+ ${circuitSelect(room.circuitId ?? circuit.id, host)}<div class="roomopts"${hard ? ' data-hard' : ''}>${lapsSelect(room.laps, host)}<button data-a="fill" ${host ? '' : 'disabled'}>AI field · ${room.fill ? 'On' : 'Off'}</button></div>
  ${difficultySelect(room.difficulty, manual, host, ai > 0)}
  ${qualifyingSelect(room.qualifying, host)}
  ${host ? cmd('start', room.qualifying ? 'Start qualifying' : 'Start race', 'red', 'flag') : ''}${cmd('garage', 'Change car & driver')}`
@@ -239,7 +253,8 @@ export function menu({
     ${helpHeader ? `<div class="help-page">${helpHeader}<section id="sheet" data-pad-scroll tabindex="0" aria-label="Controls">${body}</section></div>` : page ? `<div class="board-page">${board.header}<section id="sheet" data-pad-scroll tabindex="0" aria-label="Lap times">${board.body}</section></div>` : `<section id="sheet"${guestScroll}>${body}</section>`}
     <footer>${track}<button class="driver" data-a="garage" aria-description="Select car and driver" title="Select car and driver" ${screen === 'garage' || screen === 'help' || screen === 'leaderboard' ? 'disabled' : ''}>${card(d)}${icon('right')}</button></footer></div>`
 }
-export function hud(muted) {
+export function hud(muted, circuit = defaultCircuit) {
+  const { map } = trackMap(circuit)
   return `<div id="hud"><div id="board" role="group" aria-label="Timing board"></div><div class="race-tools">${soundBtn(muted)}${bt('mirror', 'Wide mirror', 'mirror', 'tool')}${bt('reset', 'Recover and repair', 'reset', 'tool')}${bt('pause', 'Race menu', 'pause', 'tool')}</div>
  <div id="mirror" aria-hidden="true"></div><div id="proximity" aria-hidden="true"><div class="side-left">${icon('left')}</div><div class="side-right">${icon('right')}</div></div><div id="signal"></div><div id="qualifying-result"></div><div id="routecue"></div><div class="track-map" role="group" aria-label="Track map">${map(true)}<div id="map-key"></div></div>
  <div id="faults"></div><div id="telemetry"><div id="grip"></div><div id="assist" aria-live="polite"></div><div class="revs"><i></i></div><div class="metrics"><b id="gear"></b><span id="speed"></span><small>km/h</small></div><div class="inputs"><i id="braking"></i><i id="driving"></i></div><div class="timing"><b id="gearbox"></b><div id="timer"></div></div></div>
@@ -316,6 +331,7 @@ function classificationRow(car, me, players, place, result) {
     <small class="identity">${driverLabel(car, me, players)}</small><span>${result}</span></div>`
 }
 export function results(state, me, room) {
+  const circuit = getCircuit(state.circuitId ?? defaultCircuit.id)
   const rows = state.cars
     .slice()
     .sort(order)
@@ -328,7 +344,7 @@ export function results(state, me, room) {
           : 'DNF'
       return classificationRow(car, me, room?.players, i + 1, penalty + time)
     })
-  return `<div class="pausepanel results" data-pad-scroll tabindex="-1" aria-label="Race results"><h1>Race results</h1><p>Sepang International Circuit · ${state.laps} lap${state.laps === 1 ? '' : 's'} · Best lap ${clock(me.best)}</p><div id="board-rank" class="board-rank" aria-live="polite"></div><div class="classification">${rows.join('')}</div>${room ? (state.host === me.id ? cmd('again', 'Back to room', 'red') : '<p>Waiting for host to return to the room.</p>') : cmd('restart', 'Race again', 'red')}${cmd('exit', 'Main menu', '', 'right', true)}</div>`
+  return `<div class="pausepanel results" data-pad-scroll tabindex="-1" aria-label="Race results"><h1>Race results</h1><p>${escapeHtml(circuit.displayName)} · ${state.laps} lap${state.laps === 1 ? '' : 's'} · Best lap ${clock(me.best)}</p><div id="board-rank" class="board-rank" aria-live="polite"></div><div class="classification">${rows.join('')}</div>${room ? (state.host === me.id ? cmd('again', 'Back to room', 'red') : '<p>Waiting for host to return to the room.</p>') : cmd('restart', 'Race again', 'red')}${cmd('exit', 'Main menu', '', 'right', true)}</div>`
 }
 export const startLights = (count) =>
   `<div class="lamps" aria-label="${count} red lights">${Array.from({ length: 5 }, (_, i) => '<i class="' + (i < count ? 'lit' : '') + '"></i>').join('')}</div>`
@@ -489,7 +505,9 @@ function faults(c, pad, practice) {
     </svg><div><b>${c.wrecked ? 'Stop · ' : ''}${list[0]}</b>${list.length > 1 ? '<div>' + list.slice(1, 3).join(' · ') + '</div>' : ''}
     <small>${repair}</small></div>`
 }
-function pitCue(c, cars, hard) {
+function pitCue(c, cars, hard, circuit) {
+  const { EXIT, PIT_IN, PIT_OUT, HAND_BACK, PIT_SPEED, boxDistance, pitStation, occupied } = circuit.pitlane
+  const { pitRoute } = createGuidance(circuit)
   if (c.finish || c.repair || c.wrecked) return ''
   const route = pitRoute(c)
   const station = pitStation(c.s)
@@ -580,7 +598,8 @@ function timingRows(sorted, start, me, players) {
   return rows.join('') + (others.length ? `<aside class="other-players">${others.join('')}</aside>` : '')
 }
 
-function drawMap(traffic, me, players) {
+function drawMap(traffic, me, players, circuit) {
+  const { point, bounds } = trackMap(circuit)
   const markers = [...traffic.filter((a) => a !== me && !a.finish), me].map((car) => {
     const [x, y] = point(car.s)
     const label = driverLabel(car, me, players)
@@ -627,6 +646,9 @@ function drawMap(traffic, me, players) {
   )
 }
 export function telemetry(r, c, practice, pad, blocked = false, control = {}, players) {
+  const circuit = getCircuit(r.circuitId ?? defaultCircuit.id)
+  const { sample, LENGTH, wrap } = circuit.track
+  const { PIT_IN, pitStation } = circuit.pitlane
   const tick = r.tick
   const hard = unassisted(r.difficulty, c)
   const qualifying = r.phase === 'qualifying'
@@ -744,7 +766,7 @@ export function telemetry(r, c, practice, pad, blocked = false, control = {}, pl
             ? `<span>Off track${hard ? '' : ' · Steer back or recover'}</span>`
             : ''),
   )
-  const pit = pitCue(c, traffic, hard)
+  const pit = pitCue(c, traffic, hard, circuit)
   $('#hud').classList.toggle('pit', !!pit)
   content($('#routecue'), pit)
   const assisted = r.difficulty === 'beginner' && !c.inPits && !c.repair && !c.wrecked && !c.finish
@@ -752,5 +774,5 @@ export function telemetry(r, c, practice, pad, blocked = false, control = {}, pl
     $('#assist'),
     assisted ? (c.autoBrake ? '<b class="braking">Auto brake</b>' : 'Brake + steer assist') : '',
   )
-  drawMap(traffic, c, players)
+  drawMap(traffic, c, players, circuit)
 }

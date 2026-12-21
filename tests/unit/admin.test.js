@@ -1,10 +1,11 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { once } from 'node:events'
 import { createHash, randomUUID } from 'node:crypto'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { WebSocket } from 'ws'
@@ -25,7 +26,7 @@ function harness(t, extra = {}) {
   }
   t.after(async () => {
     await stop()
-    rmSync(dir, { recursive: true, force: true })
+    removeTempAfterTests(dir)
   })
   return {
     dir,
@@ -33,8 +34,15 @@ function harness(t, extra = {}) {
     stop,
     async start(...args) {
       child = spawn(process.execPath, ['server.js', ...args], { env, stdio: ['ignore', 'pipe', 'inherit'] })
-      const [data] = await once(child.stdout, 'data', { signal: AbortSignal.timeout(5000) })
-      return '127.0.0.1:' + /listening on (\d+)/.exec(data)[1]
+      let output = ''
+      let address
+      const signal = AbortSignal.timeout(10000)
+      while (!address) {
+        const [data] = await once(child.stdout, 'data', { signal })
+        output += data.toString()
+        address = /listening on (\d+)/.exec(output)?.[1]
+      }
+      return '127.0.0.1:' + address
     },
     cli(script, ...args) {
       const run = spawnSync(process.execPath, [`server/${script}.js`, ...args], { env, encoding: 'utf8' })

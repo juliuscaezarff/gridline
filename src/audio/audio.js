@@ -1,5 +1,5 @@
 import { engineSpeed } from '../sim/sim.js'
-import { LENGTH, wrap, locate } from '../circuit/track.js'
+import { defaultCircuit } from '../circuits/registry.js'
 import { TYRE, ARM, flat } from '../sim/damage.js'
 import { audioGraph } from './audio-graph.js'
 import { drivers } from '../race/roster.js'
@@ -288,7 +288,8 @@ function opponents(graph) {
   })
   // Use each car's instantaneous velocity along the line between driver and
   // rival. A car departing through the mirrors drops in pitch after the pass.
-  return function update(car, cars) {
+  return function update(car, cars, circuit) {
+    const { LENGTH, wrap, locate } = circuit.track
     const origin = locate(car.s, car.d)
     const heading = origin.angle + car.hdg
     const moving = heading + car.slip
@@ -390,7 +391,7 @@ function pitCrew({ bank, hit }) {
   }
 }
 
-export function createMix(ctx, muted = false) {
+export function createMix(ctx, muted = false, initialCircuit = defaultCircuit) {
   const graph = audioGraph(ctx, muted)
   const drive = powerUnit(graph),
     road = roadSound(graph),
@@ -402,19 +403,23 @@ export function createMix(ctx, muted = false) {
   const voices = graph.band(gallery, 581, 2.8)
   const applause = graph.band(gallery, 1540, 1.38)
   let fresh = true
-  function update(car, cars, input) {
+  function update(car, cars, input, circuit = initialCircuit) {
+    const { LENGTH, wrap } = circuit.track
     if (fresh) graph.open()
     const now = ctx.currentTime
     drive(car, input, now, fresh)
     road(car, now, fresh)
-    rivals(car, cars)
+    rivals(car, cars, circuit)
     crew(car, fresh)
     fresh = false
     // The main grandstand straddles the timing line, with a second stretch
     // along the back straight. Keep a quiet outdoor return everywhere else.
     const s = wrap(car.s)
     const finish = s > LENGTH * 0.5 ? s - LENGTH : s
-    const stands = Math.max(inRange(finish, -360, 210), inRange(s, LENGTH - 1450, LENGTH - 810))
+    const stands = Math.max(
+      0,
+      ...circuit.crowdRanges.map(([start, end, relative]) => inRange(relative ? s : finish, start, end)),
+    )
     graph.space(0.012 + stands * 0.173, car.inPits)
     const crowd = stands * 0.56 * (1 - 0.51 * unit(car.v / 91))
     const swell = 0.74 + 0.18 * Math.sin(now * 2.61) + 0.08 * Math.sin(now * 7.85)
@@ -431,6 +436,7 @@ export function createMix(ctx, muted = false) {
 let engine,
   muted = false,
   racing = false,
+  circuit = defaultCircuit,
   idleTimer
 function rest() {
   clearTimeout(idleTimer)
@@ -452,6 +458,9 @@ function stop() {
   rest()
 }
 export const sound = {
+  setCircuit(next) {
+    circuit = next
+  },
   unlock() {
     const Context = globalThis.AudioContext || globalThis.webkitAudioContext
     if (!Context) return
@@ -479,7 +488,7 @@ export const sound = {
       racing = true
       if (!muted) wake()
     }
-    if (!muted) engine.update(car, cars, input)
+    if (!muted) engine.update(car, cars, input, circuit)
   },
   stop,
 }

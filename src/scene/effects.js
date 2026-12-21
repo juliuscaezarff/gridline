@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { ARM, TYRE, flat } from '../sim/damage.js'
-import { sample } from '../circuit/track.js'
-import { wheelSurface } from '../sim/sim.js'
+import { defaultCircuit } from '../circuits/registry.js'
+import { simulationFor } from '../sim/sim.js'
 
 const vec = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
 const random = (min, max) => min + Math.random() * (max - min)
@@ -15,7 +15,9 @@ const corners = [
 
 // Visual-only fragments. Race damage comes from the simulator, never from
 // particles. Pools keep a long race and an eight-car pileup bounded.
-export function effects(scene, mobile) {
+export function effects(scene, mobile, circuit = defaultCircuit) {
+  const { sample } = circuit.track
+  const { wheelSurface } = simulationFor(circuit)
   const sparks = [],
     fragments = [],
     wings = [],

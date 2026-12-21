@@ -1,9 +1,10 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { once } from 'node:events'
 import { DatabaseSync } from 'node:sqlite'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { createAdmin } from '../../server/admin/index.js'
@@ -16,7 +17,7 @@ const SECRET_TOTALS = ['4242', '1717', '9393', '8585']
 
 function database(t, baseline) {
   const dir = mkdtempSync(join(tmpdir(), 'rgp-admin-auth-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeTempAfterTests(dir))
   const file = join(dir, 'players.sqlite')
   const db = new DatabaseSync(file)
   db.exec(`CREATE TABLE players (digest BLOB PRIMARY KEY) WITHOUT ROWID;
@@ -50,6 +51,7 @@ async function harness(t, { password = PASSWORD, file, clock, trustProxy } = {})
   t.after(() => {
     server.closeAllConnections()
     server.close()
+    admin.close()
     store?.close()
   })
   const base = `http://127.0.0.1:${server.address().port}`

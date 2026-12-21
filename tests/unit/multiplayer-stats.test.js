@@ -1,6 +1,7 @@
+import { removeTempAfterTests } from '../support/temp-cleanup.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
@@ -206,7 +207,7 @@ test('a throwing writer cannot interrupt room lifecycle events', () => {
 
 test('a failed category rolls back the complete grid without breaking subsequent counts', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'rgp-multiplayer-batch-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeTempAfterTests(dir))
   const file = join(dir, 'players.sqlite')
   const store = openStats(file, { log() {} })
   t.after(() => store.close())
@@ -234,7 +235,7 @@ test(
   'the real seat timer expires once and ignores resumed and replaced sockets',
   { timeout: 30000 },
   async (t) => {
-    const { connect, file } = await multiplayerServer(t)
+    const { connect, file } = await multiplayerServer(t, { cleanup: removeTempAfterTests })
     const host = await connect()
     host.send('create', { reconnect: true })
     const { code, returnKey } = await host.next('lobby')
@@ -279,7 +280,7 @@ test(
   'a full grid restores the host after a position change without a new join or start',
   { timeout: 15000 },
   async (t) => {
-    const { connect, file } = await multiplayerServer(t)
+    const { connect, file } = await multiplayerServer(t, { cleanup: removeTempAfterTests })
     const host = await connect()
     host.send('create', { driver: 3, reconnect: true })
     const { code, returnKey, you } = await host.next('lobby')
@@ -328,7 +329,7 @@ test(
 
 test('dashboard totals span older days, exclude foreign metrics and keep their own start across restarts', async (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'rgp-multiplayer-store-'))
-  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  t.after(() => removeTempAfterTests(dir))
   const file = join(dir, 'players.sqlite')
   const db = new DatabaseSync(file)
   t.after(() => db.close())
@@ -374,7 +375,7 @@ test('dashboard totals span older days, exclude foreign metrics and keep their o
 })
 
 test('actual join failures keep their error messages and no client data reaches the counters', async (t) => {
-  const { connect, file } = await multiplayerServer(t)
+  const { connect, file } = await multiplayerServer(t, { cleanup: removeTempAfterTests })
   const host = await connect()
   host.send('create', { via: 'invite' })
   const { code } = await host.next('lobby')

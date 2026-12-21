@@ -358,6 +358,7 @@ test('a new best is sent once, in whole milliseconds, with a private token', asy
   assert.equal(call.url, '/api/leaderboard/laps')
   assert.deepEqual(call.body, {
     board: 'hard',
+    circuitId: 'sepang',
     ms: 118235,
     gearbox: 'manual',
     input: 'touch',

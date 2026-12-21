@@ -11,6 +11,7 @@ import { promisify } from 'node:util'
 import { clientAddress } from './admin/auth.js'
 import { BOARDS, PERIODS, checkLap, isBoard } from './leaderboard-rules.js'
 import { dataFile, openStore, sharedStore } from './leaderboard-store.js'
+import { getCircuit, legacyCircuitId } from '../src/circuits/registry.js'
 import {
   boardName,
   boardTable,
@@ -131,6 +132,12 @@ async function write(req, res) {
 function read(req, res, url) {
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'request' })
   const board = url.searchParams.get('board')
+  let circuit
+  try {
+    circuit = getCircuit(url.searchParams.get('circuit') ?? legacyCircuitId)
+  } catch {
+    return json(res, 400, { error: 'circuit' })
+  }
   const period = url.searchParams.get('period') || 'all'
   if (!isBoard(board) || !PERIODS.includes(period)) return json(res, 400, { error: 'board' })
   const store = sharedStore()
@@ -138,7 +145,7 @@ function read(req, res, url) {
   const secret = req.headers['x-leaderboard-token']
   const owner = token.test(secret || '') ? ownerOf(secret) : null
   try {
-    const view = store.board({ board, period, owner })
+    const view = store.board({ board, circuitId: circuit.id, period, owner })
     return json(res, 200, { ...view, week: new Date(view.week).toISOString().slice(0, 10) })
   } catch (error) {
     console.error('Leaderboard unavailable', error.code)
@@ -155,6 +162,13 @@ async function page(req, res, url, vite) {
     return res.end()
   }
   const board = isBoard(url.searchParams.get('board')) ? url.searchParams.get('board') : 'intermediate'
+  let circuit
+  try {
+    circuit = getCircuit(url.searchParams.get('circuit') ?? legacyCircuitId)
+  } catch {
+    res.writeHead(400)
+    return res.end()
+  }
   const period = PERIODS.includes(url.searchParams.get('period')) ? url.searchParams.get('period') : 'all'
   const template = vite
     ? await vite.transformIndexHtml('/leaderboard', await readFile('leaderboard.html', 'utf8'))
@@ -164,11 +178,11 @@ async function page(req, res, url, vite) {
       ))
   let view = null
   try {
-    view = sharedStore()?.board({ board, period }) ?? null
+    view = sharedStore()?.board({ board, circuitId: circuit.id, period }) ?? null
   } catch (error) {
     console.error('Leaderboard unavailable', error.code)
   }
-  const link = (b, p) => `/leaderboard?board=${b}&amp;period=${p}`
+  const link = (b, p) => `/leaderboard?board=${b}&amp;period=${p}&amp;circuit=${circuit.id}`
   const tab = (href, label, current) =>
     `<a href="${href}"${current ? ' aria-current="page"' : ''}>${label}</a>`
   const leader = view?.entries[0]
@@ -179,7 +193,7 @@ async function page(req, res, url, vite) {
       : `No ${boardName(board)} laps yet.`
   const html = `<nav class="lb-tabs" aria-label="Difficulty">${BOARDS.map((b) => tab(link(b, period), boardName(b), b === board)).join('')}</nav>
     <nav class="lb-tabs lb-periods" aria-label="Period">${PERIODS.map((p) => tab(link(board, p), periodName[p], p === period)).join('')}</nav>
-    <section class="lb-board" id="board" data-board="${board}" data-period="${period}" aria-labelledby="board-title">
+    <section class="lb-board" id="board" data-board="${board}" data-period="${period}" data-circuit="${circuit.id}" aria-labelledby="board-title">
       <h2 id="board-title">${boardName(board)} · ${periodName[period]}</h2>
       ${
         view
@@ -255,9 +269,12 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     } catch {
       fail('The leaderboard has not started. Deploy the server with a volume first.')
     }
-    const table = [['ENTRY', 'BOARD', 'LAP', 'NICKNAME', 'GEARBOX', 'INPUT', 'SET (UTC)', 'STATUS']].concat(
+    const table = [
+      ['ENTRY', 'CIRCUIT', 'BOARD', 'LAP', 'NICKNAME', 'GEARBOX', 'INPUT', 'SET (UTC)', 'STATUS'],
+    ].concat(
       rows.map((r) => [
         r.id,
+        r.circuitId,
         r.board,
         lapTime(r.ms),
         r.nickname,

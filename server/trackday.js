@@ -6,6 +6,7 @@ import { drivingInput } from '../src/trackday/driving.js'
 import { carById } from '../src/trackday/roster.js'
 import { DT, race, play, classify } from '../src/trackday/race.js'
 import { newCode, releaseCode } from './room-codes.js'
+import { defaultCircuit, getCircuit } from '../src/circuits/registry.js'
 
 const gridSize = 8
 const staleAfter = 750
@@ -54,8 +55,14 @@ function command(ws, rooms, m) {
     if (m.type === 'create') {
       const { difficulty = defaultDifficulty } = m
       if (!validDifficulty(difficulty, null)) return fail('Choose a valid difficulty.')
+      let circuit
+      try {
+        circuit = getCircuit(m.circuitId ?? defaultCircuit.id)
+      } catch {
+        return fail('Circuit unavailable.')
+      }
       if (rooms.size >= 80) return fail('All rooms are busy. Try again shortly.')
-      room = { code: newCode(), sockets: [], settings: { laps: 1, difficulty } }
+      room = { code: newCode(), sockets: [], settings: { laps: 1, difficulty, circuitId: circuit.id } }
       rooms.set(room.code, room)
     } else {
       const code = typeof m.code === 'string' ? m.code.trim() : ''
@@ -83,7 +90,13 @@ function command(ws, rooms, m) {
     if (m.type === 'settings') {
       if (![1, 3, 5].includes(m.laps) || !validDifficulty(m.difficulty, null))
         return fail('Choose valid laps and difficulty.')
-      room.settings = { laps: m.laps, difficulty: m.difficulty }
+      let circuit
+      try {
+        circuit = getCircuit(m.circuitId ?? room.settings.circuitId)
+      } catch {
+        return fail('Circuit unavailable.')
+      }
+      room.settings = { laps: m.laps, difficulty: m.difficulty, circuitId: circuit.id }
       return lobby(room)
     }
     room.state = race(
