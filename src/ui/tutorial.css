@@ -1,0 +1,371 @@
+.lesson-title,
+.lesson-dash > div,
+.lesson-paddles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.menu.tutorial #sheet {
+  width: clamp(350px, 31vw, 470px);
+  max-height: 76dvh;
+  top: 54%;
+  gap: 16px;
+  padding-inline: 9px;
+}
+.lesson-title h1 {
+  margin: 0;
+  font-size: clamp(24px, 2.4vw, 37px);
+}
+.lesson-title span,
+.lesson-dash small {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #ccd9e6;
+  white-space: nowrap;
+}
+.lesson-lights .lamps {
+  margin: 0;
+  width: 100%;
+  justify-content: center;
+  gap: 6%;
+  padding: 16px;
+}
+.lesson-lights .lamps i {
+  width: 13%;
+}
+.lesson-cue,
+.lesson-note {
+  margin: 0;
+}
+.lesson-cue {
+  font-size: clamp(17px, 1.3vw, 21px);
+  line-height: 1.3;
+  color: white;
+}
+.lesson-note {
+  color: #d3dce8;
+}
+/* Keep the two pedals still while the cue changes under held fingers. */
+.tutorial #sheet:has(.lesson-pedals) .lesson-cue {
+  min-height: 2.6em;
+}
+.tutorial #sheet:has(.lesson-tap) .lesson-note {
+  min-height: 4.2em;
+}
+.lesson-pedals {
+  display: flex;
+  gap: 12px;
+}
+.lesson-pedals button {
+  background: #131d29;
+  border: 1px solid #ffffff40;
+  border-radius: 10px;
+  flex: 1;
+  flex-direction: column;
+  min-height: 74px;
+  gap: 4px;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  transition-property: transform;
+  font-size: 15px;
+  font-weight: 700;
+}
+.lesson-pedals b {
+  font: italic 840 18px var(--display);
+  text-transform: uppercase;
+}
+.lesson-pedals button.target {
+  background: var(--red);
+  border-color: transparent;
+}
+.lesson-pedals button[aria-pressed='true'] {
+  color: var(--ink);
+  background: white;
+}
+.lesson-pedals button[aria-pressed='true'] b::before {
+  content: '✓ ';
+  font-family: system-ui;
+}
+.lesson-tap {
+  min-height: 44px;
+  padding-inline: 10px;
+  border-radius: 5px;
+  background: #101a2aed;
+  border: 1px solid #e9eff52e;
+  font-size: 15px;
+  font-weight: 700;
+}
+.lesson-tap span {
+  margin-left: auto;
+  color: #d3dce8;
+  font-weight: 500;
+}
+.lesson-tap::before {
+  content: '';
+  width: 28px;
+  height: 16px;
+  background: radial-gradient(circle at 8px, white 5px, transparent 6px) #506074;
+  border-radius: 12px;
+}
+.lesson-tap[aria-pressed='true']::before {
+  background-color: var(--red);
+  transform: rotate(180deg);
+}
+.tutorial .cmd,
+.lesson-paddles {
+  justify-content: space-between;
+}
+.tutorial .cmd span {
+  font: 700 16px Barlow;
+}
+.lesson-dash {
+  background: #070e19;
+  padding: 14px;
+  border-radius: 5px;
+  display: grid;
+  grid-template-columns: auto auto auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.lesson-dash > div {
+  justify-content: flex-start;
+  gap: 5px;
+}
+.lesson-dash .lesson-revs {
+  grid-column: 1 / -1;
+  gap: 3%;
+}
+.lesson-revs i {
+  flex: 1;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #293442;
+}
+.lesson-revs .on {
+  background: #39e28e;
+}
+.lesson-revs .on:nth-child(n + 6) {
+  background: #ff473a;
+}
+.lesson-revs .on:nth-child(n + 11) {
+  background: #808bff;
+}
+.lesson-dash b {
+  font: 600 clamp(25px, 2.2vw, 34px) 'Barlow Condensed';
+}
+.lesson-dash > div:nth-child(2) b {
+  background: var(--red);
+  font: italic 840 25px/1 var(--display);
+  padding: 6px 8px 2px;
+}
+.lesson-paddles {
+  gap: 12px;
+}
+.lesson-paddles button {
+  background: #131d29;
+  border: 1px solid #ffffff40;
+  border-radius: 5px;
+  min-height: 62px;
+  flex: 1;
+  text-align: left;
+  font-weight: 700;
+  font-size: 17px;
+}
+.lesson-paddles small {
+  display: block;
+  margin-top: 2px;
+}
+.lesson-paddles button.target {
+  background: var(--red);
+  border-color: transparent;
+}
+@media (hover: hover) {
+  .lesson-paddles button {
+    transition-property: transform;
+  }
+  .lesson-paddles button:hover {
+    background: white;
+    color: var(--ink);
+  }
+}
+@media (max-aspect-ratio: 96/100) {
+  .menu.tutorial #sheet {
+    width: 88vw;
+    top: auto;
+    max-height: 72dvh;
+    bottom: max(4dvh, env(safe-area-inset-bottom));
+    padding: 16px;
+    gap: 13px;
+  }
+}
+@media (max-width: 390px), (max-height: 600px) {
+  .lesson-tap {
+    gap: 6px;
+    font-size: 14px;
+    padding-inline: 6px;
+  }
+  .tutorial #sheet:has(.lesson-pedals) .lesson-cue {
+    min-height: 3.9em;
+  }
+  .lesson-dash {
+    padding: 10px;
+    gap: 8px;
+  }
+  .lesson-dash small {
+    font-size: 10px;
+  }
+  .lesson-dash b,
+  .lesson-dash > div:nth-child(2) b {
+    font-size: 21px;
+  }
+  .lesson-paddles button {
+    font-size: 15px;
+    gap: 5px;
+  }
+  .lesson-paddles svg {
+    width: 1.2em;
+  }
+}
+@media (max-height: 600px) and (max-aspect-ratio: 96/100) {
+  .menu.tutorial #sheet:has(.lesson-tap) {
+    gap: 8px;
+    padding: 12px;
+    max-height: 76dvh;
+  }
+  .lesson-pedals button {
+    min-height: 60px;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 96/100) {
+  .tutorial .back {
+    height: 34px;
+    font-size: 12px;
+  }
+  .menu.tutorial #sheet {
+    width: clamp(300px, 45vw, 400px);
+    top: calc(4dvh + 40px);
+    max-height: calc(95dvh - 40px);
+    padding-block: 7px;
+    gap: 8px;
+  }
+  .lesson-title h1 {
+    font-size: 21px;
+  }
+  .lesson-cue {
+    font-size: 15px;
+  }
+  .lesson-lights .lamps {
+    padding: 10px;
+  }
+  .lesson-lights .lamps i {
+    width: 10%;
+  }
+  .lesson-paddles button {
+    min-height: 46px;
+  }
+  .menu.tutorial #sheet:has(.lesson-tap) {
+    width: min(92vw, clamp(355px, 48vw, 460px));
+    gap: 5px;
+    padding-block: 5px;
+  }
+  .tutorial #sheet:has(.lesson-pedals) .lesson-cue {
+    min-height: 2.6em;
+  }
+  .tutorial #sheet:has(.lesson-tap) .lesson-note {
+    min-height: 2.8em;
+    font-size: 14px;
+  }
+  .lesson-pedals button {
+    min-height: 48px;
+    gap: 0;
+    font-size: 14px;
+  }
+  .lesson-pedals b {
+    font-size: 16px;
+  }
+  .lesson-tap {
+    min-height: 34px;
+  }
+  .tutorial #sheet:has(.lesson-tap) .lamps {
+    padding-block: 5px;
+  }
+}
+@media (max-width: 640px) and (min-aspect-ratio: 96/100) {
+  .menu.tutorial #sheet {
+    background: #080e19db;
+    border-radius: 5px;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+}
+
+/* The picker sits opposite Skip, with space for a connected controller's
+   legend. Portrait phones put the picker on a row of its own. */
+.tutorial .hint-picker {
+  pointer-events: auto;
+}
+/* Touch uses the labelled buttons themselves, including the + and − icons. */
+.tutorial:has(.hint-picker[data-device='touch']) button [data-hint] {
+  display: none;
+}
+@media (max-width: 960px) {
+  .pad-guide[data-position='tutorial'] {
+    left: 42%;
+    top: max(4vh, env(safe-area-inset-top));
+    bottom: auto;
+  }
+  .pad-guide[data-position='tutorial'] > span:first-child {
+    display: none;
+  }
+  .tutorial .back {
+    padding-inline: 10px;
+    font-size: 12px;
+  }
+  .tutorial .back .long {
+    display: none;
+  }
+}
+@media (max-width: 700px) {
+  .tutorial .hint-picker {
+    width: 220px;
+  }
+  .pad-guide[data-position='tutorial'] {
+    left: 36%;
+  }
+}
+@media (max-width: 550px) and (min-aspect-ratio: 96/100) {
+  .pad-guide[data-position='tutorial'] {
+    font-size: 11px;
+    gap: 6px;
+    padding-inline: 5px;
+  }
+}
+@media (max-aspect-ratio: 96/100) {
+  .tutorial header {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .tutorial .hint-picker {
+    width: 100%;
+  }
+  .pad-guide[data-position='tutorial'] {
+    top: max(3dvh, env(safe-area-inset-top));
+    right: 5vw;
+    left: auto;
+    transform: none;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 96/100) {
+  .tutorial .hint-picker {
+    padding: 0;
+  }
+  .tutorial .hint-picker button {
+    min-height: 36px;
+  }
+  .tutorial header {
+    top: max(2.5dvh, env(safe-area-inset-top));
+  }
+}
