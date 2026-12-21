@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#09101b" />
+    <!-- Social preview -->
+    <link rel="icon" href="/mark.svg" />
+  </head>
+  <body style="margin: 0; background: #0c111b; color: white">
+    <picture id="cover">
+      <source media="(max-aspect-ratio: 96/100)" srcset="/menu/portrait.webp" />
+      <img src="/menu/landscape.webp" alt="" width="1920" height="1080" fetchpriority="high" />
+    </picture>
+    <canvas id="world"></canvas>
+    <main id="app">
+      <div class="menu home">
+        <header><!-- Brand --></header>
+        <section class="welcome">
+          <!-- Game introduction -->
+          <noscript>Enable JavaScript to drive, or read the guide above.</noscript>
+        </section>
+        <footer><strong>Sepang International Circuit</strong></footer>
+      </div>
+    </main>
+    <div id="toast" role="status"></div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
