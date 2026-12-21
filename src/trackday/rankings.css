@@ -1,0 +1,44 @@
+.ranking {
+  border-top: 1px solid #ffffff24;
+  padding-top: 10px;
+  color: var(--muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.ranking p {
+  margin: 0;
+}
+.ranking p + p {
+  margin-top: 6px;
+}
+.ranking bdi,
+.ranking strong,
+.ranking label {
+  color: white;
+  font-weight: 700;
+}
+.ranking a,
+.ranking button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: white;
+  font-weight: 700;
+}
+.ranking a {
+  text-underline-offset: 3px;
+}
+.ranking button {
+  margin: 6px 12px 0 0;
+  padding: 0 12px;
+}
+.ranking:has(form) .lap-ranking {
+  display: none;
+}
+.ranking input {
+  text-align: left;
+  margin: 6px 0;
+}
+.ranking [role='alert'] {
+  color: #fec75c;
+}
