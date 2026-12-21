@@ -1,0 +1,62 @@
+{
+  "name": "gridline",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "player-count": "node server/player-count.js",
+    "race-count": "node server/race-count.js",
+    "leaderboard": "node server/leaderboard.js",
+    "dev": "node server.js --dev",
+    "start": "node server.js",
+    "build": "vite build",
+    "test": "node --test tests/unit/*.test.js",
+    "test:driver-names": "node tests/browser/driver-names.mjs",
+    "test:players": "node tests/browser/players.mjs",
+    "test:browser": "node tests/browser/browser.mjs",
+    "test:difficulty": "node tests/browser/difficulty.mjs",
+    "test:briefing": "node tests/browser/briefing.mjs",
+    "test:controller-layout": "node tests/browser/controller-layout.mjs",
+    "test:controls": "node tests/browser/controls.mjs",
+    "test:tutorial": "node tests/browser/tutorial.mjs",
+    "test:reconnect": "node tests/browser/reconnect.mjs",
+    "test:grid-rejoin": "node tests/browser/grid-rejoin.mjs",
+    "test:webkit": "node tests/browser/webkit.mjs",
+    "test:driving": "node tests/browser/driving.mjs",
+    "test:racing-line": "node tests/browser/racing-line.mjs",
+    "test:weekend": "node tests/browser/gamepad.mjs --weekend",
+    "test:controller-menus": "node tests/browser/gamepad.mjs --menus",
+    "test:gamepad": "node tests/browser/gamepad.mjs",
+    "test:input-modes": "node tests/browser/input-modes.mjs",
+    "test:performance": "node tests/browser/performance-mode.mjs",
+    "test:pit": "node tests/browser/pitstop.mjs",
+    "test:pit-traffic": "node tests/browser/pit-traffic.mjs",
+    "test:crash": "node tests/browser/crash.mjs",
+    "test:race": "node tests/browser/full-race.mjs",
+    "test:audio": "node tests/browser/audio.mjs",
+    "test:inspect": "node tests/browser/inspect.mjs",
+    "test:liveries": "node tests/browser/liveries.mjs",
+    "test:render": "node tests/browser/render.mjs grid bend damage pitIn gate garage stop transfer wing pitOut merge clearance performance",
+    "test:assets": "node tests/browser/assets.mjs",
+    "test:seo": "node tests/browser/seo.mjs",
+    "test:qualifying-race": "node tests/browser/qualifying-race.mjs",
+    "test:qualifying": "node tests/browser/qualifying.mjs",
+    "test:home-leaderboard": "node tests/browser/home-leaderboard.mjs",
+    "test:leaderboard": "node tests/browser/leaderboard.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/anybody": "^5.3.1",
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "three": "^0.187.0",
+    "ws": "^8.23.2"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0",
+    "prettier": "^3.10.2",
+    "vite": "^8.4.2"
+  }
+}
