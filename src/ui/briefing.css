@@ -1,0 +1,431 @@
+/* A full menu screen. The underlying canvas must not accept drag-to-load. */
+.briefing {
+  --edge: clamp(18px, 5vw, 106px);
+  --block: clamp(14px, 5.6dvh, 84px);
+  pointer-events: auto;
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr) auto;
+  overflow: auto;
+  padding: max(var(--block), env(safe-area-inset-top)) max(var(--edge), env(safe-area-inset-right))
+    max(var(--block), env(safe-area-inset-bottom)) max(var(--edge), env(safe-area-inset-left));
+  background:
+    linear-gradient(90deg, #050b16ec, #070e1980 68%, #070e19ca),
+    linear-gradient(#09111f7a, #09111f80 55%, #050b16f2);
+  backdrop-filter: blur(4px);
+}
+.briefing header,
+.briefing footer {
+  position: static;
+  gap: clamp(14px, 2vw, 32px);
+}
+.briefing .back {
+  min-height: 44px;
+  padding: 0 15px;
+  gap: 5px;
+  border: 1px solid #9baec54d;
+}
+.briefing footer {
+  padding-right: 7px;
+}
+.brief-progress {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+}
+.brief-sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.brief-progress > span:first-child {
+  font: italic 810 clamp(18px, 1.5vw, 26px)/1 var(--display);
+  margin: 0.18em 0.6em 0 0;
+}
+.brief-progress span span {
+  font-size: 0.75em;
+  color: #b3c3d7;
+}
+.brief-progress i {
+  background: #627081;
+  width: clamp(25px, 4vw, 78px);
+  height: 6px;
+  transform: skew(-18deg);
+}
+.brief-progress .current {
+  background: #ff443b;
+}
+.briefing .cmd {
+  justify-content: space-between;
+  white-space: nowrap;
+  width: clamp(190px, 18vw, 300px);
+  min-height: clamp(48px, 7vh, 76px);
+  padding-inline: 1.3em;
+  font-size: clamp(16px, 1.45vw, 24px);
+}
+.briefing .cmd:focus-visible {
+  outline: none;
+}
+.briefing .cmd:focus-visible::before {
+  outline: 3px solid #fec75c;
+  outline-offset: 3px;
+}
+.brief-body {
+  align-self: center;
+  display: grid;
+  grid-template-columns: 43% 54%;
+  column-gap: 3%;
+  row-gap: clamp(16px, 3dvh, 40px);
+  align-items: center;
+  margin: auto;
+  width: min(100%, 1680px);
+  padding-block: 3dvh;
+}
+.hint-picker {
+  display: flex;
+  width: min(100%, clamp(275px, 25vw, 410px));
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid #d8e8ff42;
+  border-radius: 5px;
+  background: #131d29;
+}
+.hint-picker button {
+  transition: none;
+  flex: 1;
+  min-height: 44px;
+  border-radius: 3px;
+  font-weight: 700;
+  font-size: clamp(15px, 1.18vw, 21px);
+  color: #c7d4e3;
+}
+.hint-picker button:active:not(:disabled) {
+  transform: none;
+}
+.hint-picker button:hover {
+  background: #2b3849;
+}
+.hint-picker button[aria-pressed='true'] {
+  color: var(--ink);
+  background: white;
+}
+.brief-body .hint-picker {
+  align-self: end;
+}
+.brief-copy {
+  grid-column: 1;
+  align-self: start;
+}
+.brief-copy h2 {
+  font: italic 890 clamp(30px, 4.15vw, 80px)/1.04 var(--display);
+  font-variation-settings: 'wdth' 110;
+  letter-spacing: -0.03em;
+  margin: 0;
+  text-transform: uppercase;
+}
+.brief-copy p {
+  margin: 0.85em 0 0;
+  font-size: clamp(18px, 1.72vw, 32px);
+  line-height: 1.35;
+  text-wrap: pretty;
+  color: white;
+  max-width: 33ch;
+}
+#brief-note {
+  font-size: clamp(16px, 1.33vw, 24px);
+  max-width: 41ch;
+  color: #c3d3e6;
+}
+.brief-copy .cmd {
+  width: max-content;
+  margin: 1.25em 0 0 6px;
+  font-size: clamp(15px, 1.15vw, 21px);
+  gap: 1em;
+}
+.brief-art {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  width: 100%;
+  height: auto;
+  max-height: 61dvh;
+  fill: white;
+  text-anchor: middle;
+  filter: drop-shadow(0 8px 13px #0009);
+}
+.brief-art .binding {
+  font:
+    700 32px Barlow,
+    sans-serif;
+}
+.brief-art [data-hint='clutch'] {
+  font-size: 29px;
+}
+/* Give the two controller names room beside the wheel's Up caption. */
+.brief-art[data-device='pad'] .callout text:last-child {
+  transform: translateX(-48px);
+}
+.brief-art[data-device='pad'] [data-hint='up'] {
+  transform: translateX(-18px);
+}
+.brief-art[data-device='pad'] [data-hint='down'] {
+  transform: translateX(35px);
+}
+.brief-art[data-device='pad'] .binding {
+  font-size: 28px;
+}
+.brief-art .action {
+  font:
+    700 28px Barlow,
+    sans-serif;
+}
+.brief-art .callout {
+  font: italic 820 30px var(--display);
+  text-transform: uppercase;
+}
+.brief-art[data-device='touch'] .corner-label :is([data-hint='gas'], [data-hint='brake']) {
+  display: none;
+}
+.corner-label {
+  text-anchor: start;
+}
+.corner-label .binding,
+.brief-art :is([data-hint='up'], [data-hint='down']) {
+  fill: #fec75c;
+}
+.brief-lamp {
+  filter: drop-shadow(0 3px 12px #ff2215a8);
+}
+.brief-art .gear-3 {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brief-lamp {
+    animation: reds 4.6s steps(1) 1;
+  }
+  .gear-2 {
+    animation: upshift 4s steps(1) 1;
+  }
+  .brief-art .gear-3 {
+    animation: in-third 4s steps(1) 1;
+  }
+}
+@keyframes reds {
+  0% {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes in-third {
+  0% {
+    opacity: 0;
+  }
+  50%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes upshift {
+  0% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+@media (max-aspect-ratio: 96/100) {
+  .briefing {
+    --block: clamp(12px, 3.5dvh, 48px);
+    --edge: 6vw;
+  }
+  .brief-body {
+    grid-template-columns: 1fr;
+    gap: clamp(12px, 3dvh, 40px);
+    padding-block: 2dvh;
+  }
+  .brief-body .hint-picker {
+    grid-row: 1;
+    justify-self: center;
+    width: min(100%, 400px);
+  }
+  .brief-art {
+    grid-column: 1;
+    grid-row: 2;
+    max-height: 31dvh;
+  }
+  .brief-copy h2 {
+    font-size: clamp(27px, 7.7vw, 56px);
+  }
+  .brief-copy p {
+    font-size: clamp(17px, 4.65vw, 27px);
+    margin-top: 0.6em;
+    max-width: 40ch;
+  }
+  #brief-note {
+    font-size: clamp(15px, 4vw, 22px);
+  }
+  .briefing .brand {
+    font-size: clamp(17px, 4.6vw, 30px);
+  }
+  .briefing .cmd {
+    min-height: 48px;
+    font-size: clamp(14px, 4vw, 20px);
+    padding-inline: 1em;
+    width: auto;
+    gap: 12px;
+  }
+  .briefing .back {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .briefing footer {
+    gap: 12px;
+  }
+  .briefing footer .back {
+    background: transparent;
+    border: 0;
+    padding-inline: 3px;
+  }
+  .briefing footer .back:hover {
+    color: #fec75c;
+  }
+  .brief-progress {
+    flex-wrap: wrap;
+    max-width: 66px;
+    gap: 4px;
+  }
+  .brief-progress > span:first-child {
+    margin-right: 0;
+    width: 100%;
+  }
+  .brief-progress i {
+    width: 18px;
+    height: 4px;
+  }
+}
+@media (max-height: 620px), (max-height: 720px) and (max-aspect-ratio: 96/100) {
+  .briefing {
+    --block: 10px;
+    --edge: 4vw;
+  }
+  .briefing .back,
+  .briefing .cmd {
+    min-height: 44px;
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .briefing .brand {
+    font-size: 16px;
+  }
+  .brief-copy .cmd {
+    margin-top: 0.7em;
+  }
+  .brief-body {
+    padding-block: 10px;
+  }
+  .brief-copy h2 {
+    font-size: clamp(22px, 4vw, 35px);
+  }
+  .brief-copy p,
+  #brief-note {
+    font-size: clamp(14px, 2.3vw, 17px);
+    line-height: 1.24;
+    margin-top: 0.45em;
+  }
+}
+@media (max-height: 720px) and (max-aspect-ratio: 96/100) {
+  .briefing footer .cmd {
+    padding-inline: 10px;
+    gap: 7px;
+  }
+  .brief-copy h2 {
+    font-size: 25px;
+  }
+  .brief-copy p {
+    font-size: 16px;
+  }
+  .brief-art {
+    max-height: 29dvh;
+  }
+  .brief-body {
+    gap: 10px;
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 96/100) {
+  .brief-body {
+    row-gap: 4px;
+    padding-block: 6px;
+  }
+  .brief-body .hint-picker {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+  }
+  .brief-art {
+    grid-row: 2;
+    max-height: calc(100dvh - 176px);
+  }
+  .brief-copy {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+}
+@media (max-width: 700px) {
+  .hint-picker button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 529px) and (min-aspect-ratio: 96/100) {
+  .brief-body {
+    grid-template-columns: 48% 50%;
+    column-gap: 2%;
+  }
+  .brief-copy h2 {
+    font-size: 20px;
+  }
+  .brief-progress i {
+    display: none;
+  }
+  .briefing footer .cmd {
+    width: auto;
+  }
+}
+@media (max-width: 1024px) {
+  .pad-guide[data-position='briefing'] {
+    top: calc(max(3.5dvh, env(safe-area-inset-top)) + 5px);
+    bottom: auto;
+    left: 63%;
+  }
+}
+@media (max-width: 700px) {
+  #app[data-gamepad] .briefing .brand span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .pad-guide[data-position='briefing'] span:first-child {
+    display: none;
+  }
+  .pad-guide[data-position='briefing'] {
+    left: 44%;
+    top: max(18px, calc(env(safe-area-inset-top) + 4px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .briefing button,
+  .briefing .cmd::before {
+    transition: none;
+  }
+  .briefing .cmd:hover,
+  .briefing button:active {
+    transform: none;
+  }
+}
