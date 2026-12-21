@@ -1,0 +1,9 @@
+{
+  "meshes": 12,
+  "materials": 12,
+  "triangles": 38780,
+  "bytes": 2223312,
+  "axes": "Y-up, metres; car at origin; forward -Z",
+  "clear_orbit_radius": 7,
+  "authorship": "Original Blender geometry, no external imagery or models"
+}
