@@ -1,0 +1,76 @@
+#panel-retention .panel-body {
+  display: grid;
+  gap: 12px;
+}
+#panel-retention .tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 760px) {
+  #panel-retention .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+#panel-retention .tile .value {
+  font-size: clamp(25px, 7.5vw, 40px);
+  overflow-wrap: anywhere;
+}
+#panel-retention select {
+  min-height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink);
+  font: 700 14px var(--text-font);
+}
+#panel-retention .play-funnel header {
+  align-items: center;
+}
+#panel-retention :is(.play-funnel, .cohorts) table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#panel-retention :is(.play-funnel, .cohorts) :is(td, th) {
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+}
+#panel-retention :is(.play-funnel, .cohorts) th:first-child {
+  text-align: left;
+}
+#panel-retention :is(.play-funnel, .cohorts) thead,
+#panel-retention :is(.cohort-count, .cohort-age, .pending) {
+  color: var(--muted);
+  font-size: 13px;
+}
+#panel-retention .cohort-age {
+  display: block;
+  font-weight: 500;
+}
+#panel-retention .play-funnel th:first-child {
+  width: 48%;
+}
+#panel-retention .step-bar {
+  display: block;
+  height: 4px;
+  margin-top: 5px;
+  background: var(--tone-online);
+  border-radius: 2px;
+}
+#panel-retention .cohorts .note {
+  margin-top: 6px;
+}
+#panel-retention .cohorts td:nth-child(n + 3) {
+  width: 27%;
+  background: linear-gradient(to right, var(--wash) var(--share, 0%), transparent 0);
+}
+@media (max-width: 500px) {
+  #panel-retention .cohorts table {
+    font-size: 14px;
+  }
+  #panel-retention .cohort-count {
+    display: block;
+  }
+}
