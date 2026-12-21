@@ -1,0 +1,572 @@
+/* Each corner has a dedicated job, with a clear view through the middle.
+   On touch screens the controls stay anchored to the viewport edges. */
+#hud {
+  --rail: clamp(250px, 21vw, 330px);
+  --card: #080f19e8;
+  --pad: max(2.3vw, 19px);
+  --safe: calc(100vw - var(--left) - var(--right));
+  --foot: max(4vh, 18px);
+  padding: calc(var(--top) + 3.5vh) calc(var(--right) + var(--pad)) calc(var(--bottom) + var(--foot))
+    calc(var(--left) + var(--pad));
+  display: grid;
+  grid-template-columns: var(--rail) 1fr max-content;
+  grid-template-rows: auto 1fr auto;
+  align-items: start;
+  gap: 8px;
+  touch-action: none;
+  text-transform: uppercase;
+  font-weight: 700;
+  line-height: 1.15;
+  -webkit-text-size-adjust: 100%;
+}
+#hud .tools {
+  position: static;
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: end;
+}
+#hud :is(#place, #speed, #cue) {
+  font: italic 840 1em/1.1 var(--display);
+  font-variation-settings: 'wdth' 115;
+  letter-spacing: -0.03em;
+}
+
+#hud #board {
+  grid-area: 1 / 1 / 3;
+  border-radius: 5px;
+  background: #060c16d9;
+  overflow: hidden;
+  font-size: clamp(14px, 1.12vw, 18px);
+}
+#hud .position {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #050913;
+  font-size: 1.45em;
+  padding: 10px 12px;
+}
+#hud #lap {
+  font:
+    600 0.85em 'Barlow Condensed',
+    sans-serif;
+}
+#hud #standings:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+#hud .timing-row {
+  display: grid;
+  grid-template-columns: 0.75em auto 1fr auto auto;
+  gap: 7px;
+  padding: 4px 12px;
+  align-items: center;
+}
+#hud .timing-row i:empty {
+  width: 4px;
+  height: 1em;
+  background: var(--paint);
+  box-shadow: 0 0 0 1px #ffffff38;
+}
+#hud .timing-row i:not(:empty) {
+  font:
+    600 0.94em 'Barlow Condensed',
+    sans-serif;
+  background: #ffc249;
+  color: #151a23;
+  padding-inline: 2px;
+}
+.sheet .classified {
+  text-align: right;
+  white-space: nowrap;
+}
+.sheet .classified small {
+  color: #ffc249;
+}
+#hud .who {
+  min-width: 0;
+  overflow: hidden;
+  text-transform: none;
+}
+#hud .who bdi {
+  display: block;
+  width: max-content;
+  transform-origin: left center;
+}
+#hud .timing-row small {
+  font:
+    600 0.95em 'Barlow Condensed',
+    sans-serif;
+  width: 4.1em;
+  white-space: nowrap;
+  text-align: right;
+}
+#hud .number {
+  background: #9de2ff;
+  color: #07101b;
+  text-align: center;
+  border-radius: 50%;
+  font:
+    600 1em/1.2 'Barlow Condensed',
+    sans-serif;
+  width: 1.2em;
+}
+#hud .highlight {
+  background: #f4f6fa;
+  color: #101212;
+}
+#hud .highlight .number {
+  background: var(--red);
+  color: white;
+}
+#hud .retired:not(.highlight) {
+  color: #b6c4d6;
+}
+#hud .retired .number {
+  background: #b6c4d6;
+  color: #080f19;
+}
+#hud .track-map {
+  grid-area: 3 / 1;
+  align-self: end;
+  width: clamp(178px, min(17vw, 33vh), 306px);
+  filter: drop-shadow(1px 2px 4px #000b);
+}
+#hud .map {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+#hud .map text {
+  font:
+    600 18px 'Barlow Condensed',
+    sans-serif;
+  fill: #07101b;
+  stroke: none;
+}
+
+#hud #map-key {
+  display: none;
+}
+@media (min-width: 960px) and (min-height: 720px) {
+  #hud:has(#dots:not(:empty)) #map-key {
+    display: flex;
+    margin: 4px auto 0;
+    width: fit-content;
+    border-radius: 4px;
+    background: var(--card);
+    padding: 4px 10px;
+    gap: 8px;
+    font-size: 12px;
+  }
+  #hud #map-key span:first-child::before {
+    content: '▲ ';
+    color: #ff453c;
+  }
+  #hud #map-key span:last-child::before {
+    content: '#';
+    color: #07101b;
+    background: #9de2ff;
+    border-radius: 50%;
+    padding: 0 3px;
+    margin-right: 4px;
+  }
+}
+
+#hud .dash {
+  grid-area: 3 / 3;
+  align-self: end;
+  justify-self: end;
+  width: clamp(198px, 15vw, 277px);
+  background: var(--card);
+  border-radius: 5px;
+  padding: 10px 14px;
+  text-align: center;
+}
+#hud #difficulty {
+  font:
+    600 0.9em 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.07em;
+  color: #c4d1dd;
+}
+#hud #assist {
+  font-size: 0.78em;
+  padding-block: 3px;
+  line-height: 1.1;
+  min-height: calc(1.1em + 6px);
+}
+#hud #cue.go {
+  background: #00653c;
+}
+#hud #assist.braking {
+  background: #de1e12;
+}
+#hud .metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+  font-size: clamp(30px, 2.85vw, 52px);
+  margin: 0.13em 0;
+}
+#hud #gear {
+  background: #e82622;
+  color: white;
+  font: italic 840 0.77em/1.05 var(--display);
+  min-width: 1.3em;
+  padding-top: 0.12em;
+  margin-right: auto;
+}
+#hud .metrics small {
+  font:
+    600 0.43em 'Barlow Condensed',
+    sans-serif;
+  color: #d6dce3;
+}
+#hud .revs,
+#hud .inputs {
+  position: relative;
+  height: 5px;
+  background: #334150;
+}
+#hud .revs {
+  height: 7px;
+  margin-top: 5px;
+  mask-image: repeating-linear-gradient(
+    to right,
+    #000 0 calc(100% / 15 - 2px),
+    transparent calc(100% / 15 - 2px) calc(100% / 15)
+  );
+}
+#hud #rpm {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #39e28e 0 36%, #ff473a 36% 72%, #978dff 72% 100%);
+}
+#hud #rpm.shift {
+  background: #797cfc;
+}
+#hud #rpm.limit {
+  background: #ff382c;
+}
+#hud .inputs i {
+  position: absolute;
+  height: 100%;
+  width: 42%;
+}
+#hud #brake {
+  left: 0;
+  transform-origin: left;
+  background: #ff453c;
+}
+#hud #gas {
+  right: 0;
+  transform-origin: right;
+  background: #63f7a8;
+}
+#hud #steer {
+  width: 4%;
+  background: white;
+  transform: translateX(-50%);
+}
+#hud .clocks {
+  display: grid;
+  gap: 2px;
+  margin-top: 6px;
+}
+#hud .clocks div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+#hud .clocks span {
+  font:
+    600 0.9em 'Barlow Condensed',
+    sans-serif;
+  color: #c4d1dd;
+}
+#hud #best {
+  color: #83f7b0;
+}
+#hud #timer {
+  font-size: 1.12em;
+}
+#hud.invalid :is(#validity, #timer),
+#hud.invalid-last :is(#last-label, #last) {
+  color: #ff806d;
+}
+
+#hud .signals {
+  grid-area: 1 / 2 / 3;
+  justify-self: center;
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-size: 14px;
+  text-wrap: balance;
+}
+#hud .signals > :empty {
+  display: none;
+}
+#hud .signals > div {
+  background: var(--card);
+  padding: 7px 12px;
+  border-radius: 4px;
+}
+#hud #cue {
+  font-size: clamp(23px, 3vw, 52px);
+}
+#hud #grip {
+  background: #ffc249;
+  color: #151a23;
+}
+#hud #faults:not([hidden]) {
+  position: absolute;
+  top: calc(var(--top) + 3.5vh + 58px);
+  right: calc(var(--right) + var(--pad));
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  border-left: 3px solid #ffb72e;
+}
+#hud #faults.wrecked {
+  border-color: #ff4638;
+}
+#hud #faults svg {
+  width: 36px;
+  height: 62px;
+  stroke-width: 5;
+}
+#hud #fault {
+  color: #ffc653;
+}
+#hud #effect,
+#hud .recovery {
+  display: block;
+  font-size: 0.9em;
+}
+#hud .recovery {
+  margin-top: 4px;
+}
+#hud .recover .prompt::before {
+  content: 'R · ';
+}
+@media (any-pointer: coarse) {
+  #hud .recover .prompt::before {
+    content: '↻ ';
+  }
+}
+.pad #hud .recover .prompt::before {
+  content: 'X / □ · ';
+}
+@media (any-pointer: coarse) and (min-height: 720px) and (min-width: 960px) {
+  #hud {
+    --foot: calc(clamp(90px, 18vh, 150px) + 24px);
+  }
+  #hud .track-map {
+    max-width: 28vh;
+  }
+}
+
+/* A shorter view needs the overview next to the tools and both sets of
+   instruments between the driver's thumbs. */
+@media (max-width: 959px), (max-height: 619px), (any-pointer: coarse) and (max-height: 719px) {
+  #hud {
+    --pad: 6px;
+    --foot: 8px;
+    --rail: clamp(156px, 30vw, 220px);
+    --tool: 38px;
+    padding-top: calc(var(--top) + 6px);
+    grid-template-columns: var(--rail) 1fr max(196px, var(--rail));
+    gap: 5px;
+  }
+  #hud .tools {
+    gap: 4px;
+  }
+  #hud .tool {
+    min-height: var(--tool);
+  }
+  #hud #board {
+    font:
+      600 clamp(12px, 1.8vw, 15px)/1.08 'Barlow Condensed',
+      sans-serif;
+  }
+  #hud .position {
+    font-size: 1.16em;
+    padding: 5px 6px;
+  }
+  #hud .timing-row {
+    padding: 1px 5px;
+    gap: 4px;
+  }
+  #hud .track-map {
+    grid-area: 2 / 3;
+    width: clamp(103px, 33vh, 160px);
+    justify-self: end;
+    align-self: start;
+  }
+  #hud .dash {
+    grid-area: 3 / 1 / 4 / 4;
+    justify-self: center;
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    align-items: center;
+    width: clamp(206px, calc(var(--safe) - 330px), 314px);
+    gap: 8px;
+    padding: 4px 8px;
+    font:
+      600 clamp(12px, 1.8vw, 16px)/1.1 'Barlow Condensed',
+      sans-serif;
+  }
+  #hud #assist {
+    font-size: 0.88em;
+    padding-block: 1px;
+    min-height: calc(1.1em + 2px);
+  }
+  #hud .metrics {
+    font-size: 1.55em;
+    margin-block: 2px;
+  }
+  #hud .revs,
+  #hud .inputs {
+    height: 4px;
+    margin-top: 1px;
+  }
+  #hud .clocks {
+    margin: 0;
+    gap: 1px;
+  }
+  #hud .signals {
+    font:
+      600 13px/1.1 'Barlow Condensed',
+      sans-serif;
+  }
+  #hud .signals > div {
+    padding: 4px 6px;
+  }
+  #hud #faults:not([hidden]) {
+    position: static;
+    text-align: center;
+    gap: 4px;
+  }
+  #hud #faults svg {
+    display: none;
+  }
+  #hud .touch {
+    left: calc(var(--left) + 6px);
+    right: calc(var(--right) + 6px);
+  }
+  #hud .touch button {
+    width: clamp(48px, calc((var(--safe) - 244px) / 4), 74px);
+  }
+}
+@media (max-width: 670px) and (min-width: 520px) {
+  #hud {
+    --tool: 36px;
+    --rail: 156px;
+  }
+  #hud #cue {
+    font-size: clamp(14px, 2.5vw, 17px);
+  }
+  #hud .tools {
+    gap: 3px;
+  }
+}
+@media (max-width: 519px) {
+  #hud {
+    --rail: 54%;
+    --tool: min(11vw, 42px);
+    grid-template-columns: var(--rail) 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+  #hud .tools {
+    grid-area: 1 / 2;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+  }
+  #hud [data-do='menu'] {
+    grid-row: 1;
+    grid-column: 3;
+  }
+  #hud #board {
+    grid-area: 1 / 1;
+    font-size: clamp(12px, 3.65vw, 16px);
+  }
+  #hud .timing-row {
+    padding-block: clamp(1px, calc(1vh - 5px), 2px);
+  }
+  #hud .track-map {
+    grid-area: 1 / 2 / 3;
+    margin-top: calc(2 * var(--tool) + 10px);
+    width: min(100%, 22vh, 155px);
+    max-width: 39vw;
+  }
+  #hud .signals {
+    grid-area: 2 / 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    max-width: 100%;
+    font-size: clamp(12px, 3.6vw, 15px);
+  }
+  #hud .signals > div {
+    padding: 4px;
+  }
+  #hud .signals:has(#faults:not([hidden])) > :is(#grip, #routecue) {
+    flex-basis: 32%;
+  }
+  #hud .dash {
+    grid-area: 3 / 1 / 4 / 3;
+    width: min(100%, 328px);
+    font-size: clamp(14px, 4vw, 17px);
+    gap: 12px;
+    padding: 4px 12px;
+  }
+  #hud .touch button {
+    width: 20vw;
+  }
+  @media (any-pointer: coarse) {
+    #hud {
+      --gas: clamp(82px, 14vh, 120px);
+      --foot: calc(var(--gas) + 20px);
+    }
+    #hud .touch [data-hold='gas'] {
+      height: var(--gas);
+    }
+  }
+}
+
+/* Race notifications share the clear strip above the signal. */
+#app:has(#hud) #notice {
+  top: calc(var(--top) + 5px);
+  max-width: 50vw;
+  padding: 4px 8px;
+  font:
+    600 13px/1.1 'Barlow Condensed',
+    sans-serif;
+}
+#hud:has(~ #notice) .signals {
+  margin-top: 30px;
+}
+@media (min-width: 520px) and (max-width: 760px) {
+  #app:has(#hud) #notice {
+    max-width: calc(100vw - var(--left) - var(--right) - 380px);
+    left: calc(50% - 20px);
+  }
+  #hud:has(~ #notice) .signals {
+    margin-top: 55px;
+  }
+}
+@media (max-width: 519px) {
+  #app:has(#hud) #notice {
+    max-width: 95vw;
+  }
+  #hud:has(~ #notice) {
+    padding-top: calc(var(--top) + 32px);
+  }
+  #hud:has(~ #notice) .signals {
+    margin-top: 0;
+  }
+}
