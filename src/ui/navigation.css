@@ -1,0 +1,303 @@
+/* Show a controller cursor even when the browser last saw a pointer. */
+#app[data-gamepad] :focus {
+  outline: 3px solid #fec75c;
+  outline-offset: 2px;
+  scroll-margin: 7px;
+}
+#app[data-gamepad] :is(.mode, .cmd):focus {
+  outline: none;
+}
+#app[data-gamepad] :is(.mode, .cmd):focus::before {
+  outline: 3px solid #fec75c;
+  outline-offset: 2px;
+}
+#app[data-gamepad] :is(.mode, .cmd):hover:not(:focus) {
+  transform: none;
+  color: white;
+}
+#app[data-gamepad] :is(.mode, .cmd):hover:not(:focus)::before {
+  background: #0a111ce8;
+}
+#app[data-gamepad] :is(.mode.on, .cmd.red):hover:not(:focus)::before {
+  background: var(--red);
+}
+#app[data-gamepad] #sheet {
+  padding-inline: 11px;
+}
+/* Wide rooms already reserve enough space for the outline. Don't shift the
+   controls when a player swaps between the pointer and the pad. */
+@media (min-width: 960px) and (min-height: 601px) and (aspect-ratio > 96/100) {
+  #app[data-gamepad] .room #sheet {
+    padding-inline: 12px;
+  }
+}
+#app[data-gamepad] .pausepanel {
+  max-height: calc(100dvh - 78px - env(safe-area-inset-bottom));
+}
+#app[data-gamepad] #overlay:not(:empty) {
+  padding-bottom: calc(52px + env(safe-area-inset-bottom));
+}
+.pad-guide:not([hidden]),
+.pad-guide span {
+  display: flex;
+  align-items: center;
+}
+.pad-guide {
+  position: absolute;
+  z-index: 6;
+  top: calc(max(5.6vh, env(safe-area-inset-top)) + 3px);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  gap: 17px;
+  width: max-content;
+  max-width: 96vw;
+  padding: 9px 16px;
+  background: #08101deb;
+  color: #f1f5fb;
+  border: 1px solid #ffffff29;
+  border-radius: 5px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.pad-guide span {
+  gap: 7px;
+}
+.pad-guide svg {
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.pad-guide i {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  font: inherit;
+}
+.pad-guide .pad-face {
+  display: inline-flex;
+  width: 1.45em;
+  height: 1.45em;
+  font-size: 1em;
+  stroke: none;
+  stroke-width: 2.5;
+}
+/* Keep both sets of labels clear of the tabs and Skip on short headers. */
+.pad-guide[data-layout='both'] {
+  padding-inline: 7px;
+  gap: 9px;
+}
+.pad-guide[data-layout='both'] span {
+  gap: 4px;
+}
+.pad-guide[data-layout='both'] i {
+  gap: 1px;
+}
+@media (max-width: 700px), (max-height: 600px) {
+  .pad-guide[data-layout='both'] {
+    padding-inline: 4px;
+    gap: 6px;
+    letter-spacing: 0;
+  }
+  .pad-guide[data-layout='both'] .pad-face {
+    border: none;
+    background: none;
+    width: 1.25em;
+    font-size: 1.1em;
+  }
+  .pad-guide[data-layout='both'] kbd.pad-face {
+    width: 0.75em;
+  }
+}
+.pad-guide[data-position='home'] span:last-child {
+  display: none;
+}
+.pad-guide[data-position='overlay'] {
+  top: auto;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+}
+.pad-guide[data-position='dialog'] {
+  display: none;
+}
+.pad-code {
+  pointer-events: auto;
+  background: #0a111c;
+  border: 1px solid #ffffff3b;
+  border-radius: 7px;
+  color: white;
+  width: min(92vw, 386px);
+  max-height: 94dvh;
+  padding: clamp(12px, 3vh, 24px);
+}
+.pad-code::backdrop {
+  background: #060c16bb;
+}
+.pad-code h1 {
+  font-size: clamp(18px, 4vh, 28px);
+}
+.pad-code output {
+  display: block;
+  padding: 0.35em 0;
+  text-align: center;
+  font:
+    600 clamp(19px, 5vh, 35px)/1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.3em;
+  color: #fec75c;
+}
+.pad-code > div {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 9px;
+  margin-top: 10px;
+}
+.pad-code > div:last-child {
+  grid-template-columns: repeat(3, 1fr);
+}
+.pad-code button {
+  min-height: clamp(26px, 6vh, 44px);
+  border-radius: 4px;
+  background: #1f2b3b;
+  font-weight: 700;
+}
+.pad-code [data-done]:enabled {
+  background: var(--red);
+}
+.pad-code button:focus,
+.pad-code button:hover:enabled {
+  background: white;
+  color: var(--ink);
+}
+@media (max-width: 920px), (max-height: 600px) {
+  .pad-guide {
+    top: max(4vh, env(safe-area-inset-top));
+    font-size: 12px;
+    padding: 7px 10px;
+    gap: 12px;
+  }
+}
+@media (max-aspect-ratio: 96/100), (max-width: 680px) and (min-height: 480px) {
+  .pad-guide {
+    top: calc(max(3dvh, env(safe-area-inset-top)) + 51px);
+  }
+}
+@media (max-width: 680px) and (max-height: 479px) {
+  .pad-guide {
+    top: auto;
+    bottom: 21%;
+    left: 73%;
+    gap: 8px;
+  }
+  .pad-guide[data-position='overlay'] {
+    left: 50%;
+  }
+  .pad-guide[data-position='inspect'] {
+    top: 20%;
+    bottom: auto;
+    left: 50%;
+  }
+}
+
+/* The field has focus. The white segment still marks the chosen value. */
+#app[data-gamepad] [data-pad-choice]:focus-within {
+  outline: 3px solid #fec75c;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+#app[data-gamepad] [data-pad-choice] button:focus {
+  outline: none;
+}
+#app[data-gamepad] :is(.garage .stepper, .transmission, .difficulty) {
+  scroll-margin-block: 7px;
+}
+#app[data-gamepad] [data-pad-step]:focus {
+  outline-offset: -2px;
+}
+#app[data-gamepad] [data-pad-step]:focus svg {
+  color: #fec75c;
+}
+.pad-guide[data-adjust] [data-all],
+.pad-guide:not([data-adjust]) [data-vertical],
+.pad-guide:not([data-adjust]) [data-change],
+.pad-guide[data-adjust] [data-select],
+.pad-guide:not([data-primary]) [data-shortcut] {
+  display: none;
+}
+.pad-guide [data-shortcut] strong {
+  color: #fec75c;
+  padding-inline: 2px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px #fec75c80;
+  font-weight: 700;
+}
+.pad-guide[data-primary] {
+  white-space: nowrap;
+}
+@media (max-width: 1250px), (max-height: 600px) {
+  .pad-guide[data-primary] {
+    font:
+      600 14px/1.2 'Barlow Condensed',
+      sans-serif;
+    letter-spacing: normal;
+    padding: 6px 9px;
+    gap: 10px;
+  }
+  .pad-guide[data-primary] span {
+    gap: 4px;
+  }
+  .pad-guide[data-primary] svg {
+    width: 14px;
+    height: 14px;
+  }
+}
+@media (max-width: 1250px) {
+  .pad-guide[data-primary][data-position='room'] > span:last-child {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .pad-guide[data-primary] > span:last-child {
+    display: none;
+  }
+  .pad-guide[data-primary] {
+    gap: 7px;
+    padding-inline: 6px;
+  }
+}
+@media (min-width: 560px) and (max-width: 680px) and (max-height: 600px) and (aspect-ratio > 96/100) {
+  .pad-guide[data-primary] {
+    top: max(4vh, env(safe-area-inset-top));
+    bottom: auto;
+    left: calc(50% - 10px);
+    right: auto;
+    transform: translateX(-50%);
+    font-size: 13px;
+  }
+}
+/* On shorter landscape phones, stack the shortcut beside the sheet. */
+@media (width < 560px) and (max-height: 479px) and (aspect-ratio > 96/100) {
+  #app[data-gamepad] :is(.garage, .single) #sheet {
+    width: min(52vw, 246px);
+  }
+  #app[data-gamepad] :is(.garage, .single) .driver {
+    max-width: 38vw;
+    gap: 4px;
+  }
+  #app[data-gamepad] :is(.garage, .single) .driver .number {
+    display: none;
+  }
+  #app[data-gamepad] :is(.garage, .single) .driver strong {
+    font-size: 16px;
+  }
+  .pad-guide[data-primary]:not([hidden], [data-position='room']) {
+    display: grid;
+    justify-items: center;
+    row-gap: 3px;
+    left: 77%;
+  }
+  .pad-guide [data-shortcut] {
+    grid-column: 1 / 3;
+  }
+}
