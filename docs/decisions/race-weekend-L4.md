@@ -1,0 +1,47 @@
+# Race weekend L4 · Integration and release
+
+## Goal
+
+A new player can learn the lights and gears, choose AI difficulty and one flying lap, then start from the earned grid with the same controls. Solo and private rooms share the rules. Publish the verified source and check that the same build reaches the live game.
+
+## Plan
+
+1. Merge the four committed features on the existing game history. Keep the separate feature trails.
+2. Verify the shared simulation, controller input transitions, small screens, invitations, reconnects and rematches. Run real-time checks in sequence.
+3. Inspect all new revisions. Fast-forward the local checkout and refresh its source archive. Generate the public copy with GitHub no-reply identities, check tree equality and publish it.
+4. Match the Railway deployment to the new public commit on main. Check health, assets, browser controls and multiplayer on the live service.
+
+## Assumptions and reversals
+
+- The first-drive exercise belongs outside the simulation. The regular menu controller supplies its current device to the lesson on every frame. No device is required for the lights. To remove direct trigger and paddle input from the lesson, remove the device argument and its sampler field. Keyboard, touch and menu confirmation can still use the lesson buttons.
+- The controller sampler owns neutral rearming. Rebinding by driver clears the input history, key and touch state and held launch controls. A deliberate new press while the lights are red still counts. To change the release requirement, adjust the sampler and recheck the grid, pause and reconnect cases together.
+- A single options object carries qualifying and difficulty into both race constructors. Intermediate is the player-facing default. Scripts that omit the difficulty keep the original Hard pace. The initial AI field flag survives the grid reset so temporary substitutes in a human-only race retain their original pace. The tuning values and reversals are in [L5](race-weekend-L5.md).
+- Keep the three-minute limit and seven-second grid from [L2](race-weekend-L2.md). The slowest measured Beginner approach and lap leave over 39 seconds. The lesson can be skipped. Qualifying has no skip or restart action. Leave race remains available.
+- Railway follows the public main branch. Pushing a reviewed revert as a new commit can restore an earlier source tree without rewriting history. Rebuild and check the resulting commit and live assets. Deployment IDs, live check logs, screenshots and the source archive stay with the local release evidence.
+
+## Checks
+
+- The real-time `test:weekend` run in Chrome used a fresh profile and a simulated standard controller. It completed the gear exercise with R2, R1, L2 and L1. It selected each difficulty, enabled qualifying, replayed the lesson through Controls and skipped with Circle. Both settings survived. The player crossed the timing line and deliberately stopped, then started P8 behind seven valid Beginner times from 2:09.746 to 2:14.996. Each matched the reference simulation to the millisecond.
+- Options and Circle exposed no skip or restart during qualifying or the grid reveal. Holding L1 and R2 across the grid did not cause an early launch. After releasing the buttons, the driver reached 45 km/h with no penalty. Turning qualifying off restored P4. A new R2 press on red earned the expected five seconds.
+- All 24 AI attempts in the integrated simulation were clean. The slowest times including the approach were 140.822 seconds for Beginner, 127.616 for Intermediate and 120.137 for Hard. After qualifying, the pole car reached 694.6, 806.9 and 892.5 metres respectively at 25 seconds. All seven AI cars matched the full state of an equivalent quick race at each level. An initial test draft assumed zero contact during a crowded race. The reference race showed identical contact, so the comparison now includes each car's actual hits, damage and physics. Clear qualifying laps still require zero hits.
+- The rendered quick-race map separately put the first AI at 12.6%, 14.6% and 16.1% after 25 seconds. Keyboard and phone selection, saved solo choices, inactive AI and the locked guest view passed.
+- Chrome and WebKit both passed the tutorial checks including every skip, replay, personal bests, garage drafts, blocked storage and direct invitations. The automated keyboard exercise including deliberate mistakes took 6.098 and 4.885 seconds respectively. These measurements exclude novice reading time. WebKit also passed the mobile orientation, shifts, braking, cockpit, pit drill and jump-start checks.
+- During high system load the first desktop and touch browser run missed the early press window after taking a phone screenshot. The screenshot already showed five reds. The same script passed in isolation without changing its timeout or assertions. Grid and collision reconnects retained the chosen difficulty, driver, penalty, position and damage.
+- In the Hard solo run an invalid attempt dropped the driver from P4 to P8 behind seven clean times. Free practice and the pit drill ignored the qualifying preference. A held R2 did not start the car. Fresh keyboard input after the lights did.
+- A desktop browser, a phone browser and a third WebSocket driver shared a room with no AI opponents. Both browser snapshots showed the third driver on pole with 2:00.092, the host P2 with an invalid time and the phone P3 with no time. Their positions moved from −5, −12 and −19 m to −2.1591, −8.9089 and −16.2584 m at tick 62 without a penalty. The phone also selected difficulty, toggled qualifying and started it at 320 × 568 and 568 × 320.
+- In the synchronized two-client race the guest earned pole in 1:58.936. The host had invalidated the lap with a repair, resumed the original manual seat on the second grid spot and retained room authority. Both clients agreed on all five lights, the guest's clean start, the host's five-second early launch penalty and official race times of 2:06.927 and 2:12.680. They returned to the original lobby and switched off qualifying for the next race.
+- `QUALIFY=1 DIFFICULTY=beginner npm run test:race` used two WebSocket clients and six AI drivers. Both clients saw the same qualifying grid, fresh start, eight valid laps, zero resets and an identical rematch lobby. The guest took pole in 1:52.466 and the host finished qualifying with no time in P8. The six AI set flying laps between 2:08.212 and 2:14.996 and finished the standing race between 2:13.891 and 2:23.935.
+- The two-client quick race passed with clean laps in 1:59.435 and 2:00.219, no resets and identical classifications and rematch rooms. The cockpit checks covered a clean 10,126 RPM clutch launch, keyboard and controller shifts, the rev limiter, braking, automatic upshifts, touch paddles and pedal flicks. Desktop and phone pit drills both held the car during tyre and wing service, limited pit speed and restarted.
+- Both clients reported the same impact at 342 m, a five-second jump start penalty and 19 seconds of repair before an undamaged return at the same distance. Garage checks passed on desktop and phone for all eleven teams, all six viewpoints, zoom, orbit, confirmation, cancellation and practice.
+- An eight-client race dropped the third connection on the straight. That seat returned once. All eight finished with valid laps between 2:05.012 and 2:06.429 and agreed on the classification and every original rematch seat.
+- The full controller check covered room-code entry, both seats, analog packets, focus loss, denied access, unplugging, manual and automatic modes, pause and rematch. An initial scripted driver finished without a penalty but missed a clean lap. The test now brakes earlier to account for the gamepad and rendering delay and requires a valid best lap. One run under load saw a neutral steering packet after a long input interruption. The unchanged isolated rerun passed the exact steering and trigger assertions. It selected Beginner in the room and retained it on rematch, finishing in 2:06.334 with a valid 2:04.598 lap, no hits and no penalty.
+- Chrome rendered the Web Audio mix offline. Cockpit, engine and shift response, spatial cues, pit stops, impact, headroom, mute and pause checks passed.
+- A fresh `npm ci` on Node 24, all 89 automated tests and `npm run build` passed. All 27 output files matched the previously tested build by SHA-256. `test:assets` verified 5,515,283 bytes including fallback fonts and the cache headers. Prettier passed on the changed code and package scripts.
+
+## Release verification
+
+The release gate requires all four feature heads in local history, a clean checkout, reviewed public objects and an identical public tree. Verify the source ZIP against the same tree, then check the public branch anonymously. A successful automatic Railway deployment must identify that exact public commit. Check `/health`, the 27 assets, the controller playthrough, a private WebSocket race and seat recovery on the live game. Record the deployment ID and observed results in the ignored release evidence after publication.
+
+## Limits and open decisions
+
+No unresolved release decisions. The browser tests use a simulated standard gamepad, emulated touch devices and actual animation frames. Physical controllers, vibration motors, headsets and phones remain a hands-on check. For hardware testing, use the same lesson, launch and reconnect flow with a paired standard controller and repeat the small-screen checks in both orientations.
