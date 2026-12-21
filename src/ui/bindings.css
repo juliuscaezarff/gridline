@@ -1,0 +1,347 @@
+/* Keep the switch and both lessons within reach while the reference scrolls. */
+.menu.help {
+  background: linear-gradient(90deg, #050c16fa, #060c17e8 31%, #060c1773 54%, transparent 80%);
+}
+.help-page {
+  position: absolute;
+  top: calc(max(5.6vh, env(safe-area-inset-top)) + 74px);
+  bottom: max(5dvh, env(safe-area-inset-bottom));
+  left: max(var(--side), env(safe-area-inset-left));
+  width: clamp(405px, 34vw, 550px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(10px, 1.45dvh, 18px);
+  pointer-events: auto;
+}
+.help-page h1 {
+  margin: 0;
+  width: max-content;
+}
+.lessons,
+.binding-tabs {
+  display: flex;
+  gap: 14px;
+  padding-inline: 6px;
+}
+.lessons .cmd {
+  flex: 1;
+  min-height: clamp(44px, 5.2dvh, 62px);
+  padding-inline: 0.85em;
+  font-size: clamp(13px, 1vw, 17px);
+  white-space: nowrap;
+}
+.binding-tabs {
+  gap: 4px;
+  border-radius: 5px;
+  padding: 4px;
+  background: #131d29;
+  border: 1px solid #d8e8ff42;
+}
+.binding-tabs button {
+  flex: 1;
+  min-height: 44px;
+  border-radius: 3px;
+  color: #c7d4e3;
+  transition-property: transform;
+  font-weight: 700;
+  font-size: clamp(16px, 1.18vw, 21px);
+}
+.binding-tabs button:hover {
+  background: #2b3849;
+}
+.binding-tabs button[aria-selected='true'] {
+  background: white;
+  color: var(--ink);
+}
+.layout-picker {
+  margin-block: 4px 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.layout-picker > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+}
+.layout-picker small {
+  color: #dee3ea;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.layout-picker output {
+  font-size: 14px;
+  color: #fec75c;
+}
+.layout-picker button {
+  flex: 1;
+  min-height: 44px;
+  margin-top: 5px;
+  padding-inline: 3px;
+  border-radius: 4px;
+  background: #1a2636;
+  transition: none;
+}
+.layout-picker button:last-child {
+  flex: 1.18;
+}
+.layout-picker button:hover {
+  background: #2b3849;
+}
+.layout-picker button[aria-pressed='true'] {
+  background: white;
+  color: var(--ink);
+}
+.layout-picker button:focus-visible,
+#app[data-gamepad] .layout-picker button:focus,
+.controls-panel .stepper button:focus-visible,
+#app[data-gamepad] .controls-panel .stepper button:focus {
+  outline-offset: -3px;
+  scroll-margin-block: 32px;
+}
+.layout-picker button[aria-pressed='true']:focus-visible,
+#app[data-gamepad] .layout-picker button[aria-pressed='true']:focus {
+  box-shadow: inset 0 0 0 4px var(--ink);
+}
+.controls-panel .layout-picker {
+  font-size: 13px;
+}
+@media (max-width: 700px) {
+  .layout-picker {
+    font-size: 13px;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 96/100) {
+  .cockpit-panel.controls-panel {
+    width: min(91vw, 310px);
+  }
+  .controls-panel .layout-picker {
+    margin: 0;
+  }
+}
+.menu.help #sheet,
+#app[data-gamepad] .menu.help #sheet {
+  position: static;
+  max-height: none;
+  min-height: 0;
+  padding: 0 9px 10px 0;
+  transform: none;
+  width: 100%;
+  border-radius: 0;
+  background: none;
+  gap: 8px;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  overflow: auto;
+}
+.help #sheet:focus-visible {
+  outline: 3px solid #fec75c;
+  outline-offset: 3px;
+}
+.help #sheet .cmd {
+  margin: 6px 10px;
+}
+.bindings {
+  margin: 0;
+  font-size: clamp(16px, 1.12vw, 20px);
+}
+.bindings > div,
+.bindings dd,
+.bindings kbd {
+  display: flex;
+  align-items: center;
+}
+.bindings > div {
+  min-height: clamp(34px, 4.2dvh, 51px);
+  justify-content: space-between;
+  border-bottom: 1px solid #d2e4ff36;
+}
+.bindings dd {
+  gap: 5px;
+  font-weight: 700;
+  margin: 0;
+}
+.bindings kbd,
+.pad-face {
+  height: 1.7em;
+  min-width: 1.95em;
+  font: inherit;
+  font-size: 0.9em;
+  justify-content: center;
+  padding-inline: 0.4em;
+  border: 1px solid #bdcee25c;
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: #1a2636;
+}
+.key-arrow {
+  width: 1.12em;
+  height: 1.12em;
+}
+.pad-face,
+.bindings .pad-face {
+  width: 1.6em;
+  min-width: auto;
+  height: 1.6em;
+  padding: 0;
+  border-radius: 50%;
+}
+.key-or,
+.bindings small {
+  font-weight: 500;
+  color: #c3d3e6;
+}
+.key-or {
+  font-size: 0.86em;
+}
+.help #sheet p {
+  margin: 0 0 6px;
+}
+.help #sheet .device-tip {
+  margin-top: 12px;
+  font-weight: 700;
+}
+@media (max-width: 980px), (max-height: 760px) {
+  .help-page {
+    top: calc(max(5.6vh, env(safe-area-inset-top)) + 61px);
+    bottom: max(3dvh, env(safe-area-inset-bottom));
+    gap: 9px;
+  }
+  .help-page h1 {
+    font-size: 29px;
+  }
+  .menu.help {
+    background: linear-gradient(90deg, #070e19f7, #070e19df 45%, #070e197a 78%, transparent);
+  }
+}
+@media (max-aspect-ratio: 96/100), (max-width: 700px) {
+  .menu.help {
+    background: linear-gradient(#060e1ac9, #060e1ae6 42%, #050c16fc);
+  }
+  .help-page {
+    top: calc(max(3dvh, env(safe-area-inset-top)) + 56px);
+    left: 5vw;
+    width: 90vw;
+  }
+  .help-page h1 {
+    font-size: 25px;
+  }
+  .lessons {
+    gap: 11px;
+  }
+  .lessons .cmd {
+    justify-content: center;
+    font-size: clamp(12px, 3.6vw, 16px);
+    padding-inline: 0.35em;
+  }
+  .lessons .cmd svg {
+    display: none;
+  }
+  .binding-tabs button {
+    font-size: 15px;
+    gap: 6px;
+  }
+  .bindings {
+    font-size: 15px;
+  }
+  .bindings > div {
+    min-height: 35px;
+  }
+  .bindings dd {
+    gap: 4px;
+  }
+  .menu.help footer {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 96/100) {
+  .help-page {
+    top: calc(max(4vh, env(safe-area-inset-top)) + 53px);
+    left: max(4vw, env(safe-area-inset-left));
+    width: min(64vw, 450px);
+    gap: 7px;
+  }
+  .help-page h1 {
+    font-size: 22px;
+  }
+  .menu.help footer {
+    display: none;
+  }
+  .pad-guide[data-position='help'] {
+    top: max(4vh, env(safe-area-inset-top));
+    left: 47%;
+    bottom: auto;
+  }
+}
+
+/* Put controller hints beside the title so hiding them on pointerdown
+   never moves a tab out from under the driver's finger. */
+@media (max-aspect-ratio: 96/100), (max-width: 529px), (max-width: 700px) and (min-height: 601px) {
+  .pad-guide[data-position='help'] {
+    top: calc(max(3dvh, env(safe-area-inset-top)) + 53px);
+    bottom: auto;
+    left: auto;
+    right: 5vw;
+    transform: none;
+  }
+}
+@media (max-width: 435px) {
+  .pad-guide[data-position='help'] > span:first-child {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .help-page h1 {
+    font-size: 22px;
+  }
+  .pad-guide[data-position='help'] {
+    padding-inline: 5px;
+    gap: 6px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 610px) and (max-aspect-ratio: 96/100) {
+  .bindings > div {
+    min-height: 27px;
+  }
+  .bindings {
+    font-size: 14px;
+  }
+}
+/* Short phones have room beside the list for the two lessons. */
+@media (max-height: 480px) and (min-width: 530px) {
+  .menu.help {
+    background: #050c16de;
+  }
+  .help-page {
+    display: grid;
+    grid-template-columns: minmax(168px, 36%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    width: auto;
+    right: max(4vw, env(safe-area-inset-right));
+    column-gap: 4vw;
+  }
+  .help-page h1 {
+    align-self: center;
+  }
+  .lessons {
+    flex-direction: column;
+    align-self: start;
+    grid-row: 2;
+  }
+  .lessons .cmd {
+    font-size: 13px;
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  .lessons .cmd svg {
+    display: none;
+  }
+  .binding-tabs,
+  .help-page #sheet {
+    grid-column: 2;
+  }
+  .bindings > div {
+    min-height: 31px;
+  }
+}
