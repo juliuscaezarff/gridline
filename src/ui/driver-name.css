@@ -1,0 +1,141 @@
+/* Driver names: the Play-time prompt, the Garage field and long names in
+   the lobby, timing board and classification. */
+.name-prompt {
+  pointer-events: auto;
+  width: min(90vw, 24rem);
+  color: white;
+  background: #0d1522;
+  border: 1px solid #ffffff38;
+  padding: 22px;
+  border-radius: 6px;
+}
+.name-prompt::backdrop {
+  background: #040a13bc;
+}
+.name-prompt h2 {
+  font: italic 840 1.25rem/1.2 var(--display);
+  text-transform: uppercase;
+  margin: 0 0 8px;
+}
+.name-prompt p {
+  font-size: 14px;
+  margin: 0 0 12px;
+}
+.name-row {
+  display: flex;
+  gap: 8px;
+  height: 46px;
+}
+.name-prompt input,
+.name-field input {
+  background: #101925;
+  border: 1px solid #ffffff30;
+  border-radius: 5px;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: 600;
+  padding: 0 12px;
+}
+.name-prompt input {
+  flex: 1;
+  width: auto;
+  font-size: 17px;
+}
+.name-prompt .shuffle {
+  flex: none;
+  padding: 0 12px;
+  border: 1px solid #ffffff30;
+  border-radius: 5px;
+  background: #131d29;
+  font-weight: 700;
+  font-size: 14px;
+}
+.name-prompt .shuffle:hover,
+.name-prompt .shuffle:focus-visible {
+  background: #1d2a3a;
+}
+.name-prompt .name-error {
+  color: #ffb4a8;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+.name-prompt .name-error:empty {
+  display: none;
+}
+.name-prompt .cmd {
+  width: 100%;
+  margin-top: 12px;
+  justify-content: center;
+}
+.name-field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+}
+.name-field small {
+  color: #dee3ea;
+  text-transform: uppercase;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  font-weight: 700;
+}
+.name-field input {
+  width: 65%;
+  height: clamp(37px, calc(4.5vh + 6px), 49px);
+  font-size: clamp(14px, 1.05vw, 18px);
+}
+@media (max-height: 780px), (max-aspect-ratio: 96/100) {
+  .name-field {
+    margin-top: 1px;
+  }
+  .name-field small {
+    font-size: 11px;
+  }
+  .name-field input {
+    height: 36px;
+  }
+}
+@media (max-height: 580px) and (min-aspect-ratio: 96/100) {
+  .name-field input {
+    width: 72%;
+    height: 32px;
+  }
+}
+.roster span,
+#board .who,
+.other-players .who {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#board .who {
+  max-width: 11em;
+  margin-left: 0;
+  font:
+    600 1em/1.1 'Barlow Condensed',
+    sans-serif;
+}
+.other-players .who {
+  max-width: 8em;
+}
+
+#board .map-tag,
+#board .twin {
+  font-size: 0.85em;
+}
+@media (pointer: coarse), (hover: none), (max-aspect-ratio: 96/100) {
+  #board .map-tag {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 96/100) {
+  #board {
+    max-width: 48vw;
+  }
+}
+.classification > div {
+  overflow-wrap: anywhere;
+}
