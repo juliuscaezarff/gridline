@@ -1,0 +1,249 @@
+/* In-game leaderboard: the rank line on results and pause, the driver name action
+   and the menu screen. The game is always dark over the circuit. */
+.board-rank:empty {
+  display: none;
+}
+.board-rank {
+  padding: 10px 12px;
+  background: #131d29;
+  border: 1px solid #ffffff26;
+  border-radius: 4px;
+  line-height: 1.35;
+}
+.board-rank p {
+  margin: 0;
+}
+.board-rank strong {
+  color: #ff786d;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 0.86em;
+}
+.board-rank b {
+  color: #fff;
+}
+.board-retry {
+  margin-top: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid #ffffff4d;
+  border-radius: 4px;
+  font-weight: 700;
+}
+.board-retry:hover {
+  background: #fff;
+  color: var(--ink);
+}
+
+/* The screen follows the Controls page: title and tabs stay, rows scroll. */
+.menu.leaderboard {
+  background: linear-gradient(90deg, #050c16fa, #060c17eb 34%, #060c1780 58%, transparent 82%);
+}
+.board-page {
+  position: absolute;
+  top: calc(max(5.6vh, env(safe-area-inset-top)) + 74px);
+  bottom: max(5dvh, env(safe-area-inset-bottom));
+  left: max(var(--side), env(safe-area-inset-left));
+  width: clamp(405px, 36vw, 580px);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.3dvh, 14px);
+  pointer-events: auto;
+}
+.board-page h1 {
+  margin: 0;
+}
+.board-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #131d29;
+  border: 1px solid #d8e8ff42;
+  border-radius: 5px;
+}
+.board-tabs button {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 3px;
+  color: #c7d4e3;
+  font-weight: 700;
+  font-size: clamp(14px, 1.05vw, 18px);
+}
+.board-tabs button:hover {
+  background: #2b3849;
+}
+.board-tabs button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--ink);
+}
+.menu.leaderboard #sheet,
+#app[data-gamepad] .menu.leaderboard #sheet {
+  position: static;
+  transform: none;
+  width: 100%;
+  max-height: none;
+  min-height: 0;
+  background: none;
+  border-radius: 0;
+  flex: 1;
+  padding: 0 9px 10px 0;
+  gap: 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.menu.leaderboard #sheet:focus-visible {
+  outline: 3px solid #fec75c;
+  outline-offset: 3px;
+}
+.board-meta,
+.board-hint,
+.board-share {
+  margin: 0;
+  color: #b9c6d6;
+  font-size: 14px;
+}
+.board-share a {
+  color: #fff;
+  font-weight: 700;
+  text-decoration-color: #ff5147;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 2px;
+}
+.board-share a:focus-visible {
+  outline: 3px solid #fec75c;
+  outline-offset: 3px;
+}
+#board-rows .lb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+#board-rows .lb-caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+#board-rows th,
+#board-rows td {
+  padding: 7px 4px;
+  border-bottom: 1px solid #ffffff24;
+  text-align: left;
+  font-weight: 500;
+}
+#board-rows thead th {
+  color: #9aabbd;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+#board-rows .lb-pos {
+  width: 2.3em;
+  color: #9aabbd;
+  font-weight: 700;
+}
+#board-rows .lb-name {
+  font:
+    600 18px/1.1 'Barlow Condensed',
+    sans-serif;
+  letter-spacing: 0.015em;
+  overflow-wrap: anywhere;
+}
+#board-rows .lb-name b {
+  margin-left: 8px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--red);
+  font:
+    700 10px/1.4 Barlow,
+    sans-serif;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+#board-rows .lb-name small {
+  display: block;
+  color: #9aabbd;
+  font:
+    500 12px/1.3 Barlow,
+    sans-serif;
+  letter-spacing: 0;
+}
+#board-rows .lb-time {
+  width: 5.6em;
+  text-align: right;
+  font-weight: 700;
+  white-space: nowrap;
+}
+#board-rows .lb-date {
+  width: 3.8em;
+  color: #9aabbd;
+  text-align: right;
+  white-space: nowrap;
+}
+#board-rows tr.you > * {
+  background: #3a1716;
+}
+#board-rows .lb-own tr:first-child > * {
+  border-top: 3px double #ffffff3d;
+}
+#board-rows .lb-empty {
+  margin: 0;
+  padding: 14px;
+  border: 1px dashed #ffffff3d;
+  border-radius: 4px;
+}
+
+@media (max-width: 980px), (max-height: 760px) {
+  .board-page {
+    top: calc(max(5.6vh, env(safe-area-inset-top)) + 61px);
+    bottom: max(3dvh, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+  .board-page h1 {
+    font-size: 29px;
+  }
+}
+@media (max-aspect-ratio: 96/100), (max-width: 700px) {
+  .menu.leaderboard {
+    background: linear-gradient(#060e1ad6, #060e1aeb 42%, #050c16fc);
+  }
+  .board-page {
+    top: calc(max(3dvh, env(safe-area-inset-top)) + 56px);
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    width: auto;
+  }
+  .board-page h1 {
+    font-size: 25px;
+  }
+  .menu.leaderboard footer {
+    display: none;
+  }
+}
+@media (max-height: 600px) and (min-aspect-ratio: 96/100) {
+  .board-page {
+    top: calc(max(4vh, env(safe-area-inset-top)) + 53px);
+    left: max(4vw, env(safe-area-inset-left));
+    width: min(70vw, 560px);
+    gap: 6px;
+  }
+  .board-page h1 {
+    font-size: 22px;
+  }
+  .board-tabs button {
+    min-height: 36px;
+  }
+  .menu.leaderboard footer {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  #board-rows .lb-date {
+    display: none;
+  }
+}
