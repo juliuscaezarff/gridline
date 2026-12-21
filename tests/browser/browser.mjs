@@ -1,0 +1,385 @@
+import { namedDriver, returningDriver } from '../support/returning-driver.mjs'
+import { chromium } from 'playwright'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+const base = process.env.URL || 'http://localhost:5173'
+const out = 'test-results'
+fs.mkdirSync(out, { recursive: true })
+const browser = await chromium.launch({
+  channel: process.env.CHANNEL || 'chrome',
+  args: [
+    '--enable-unsafe-swiftshader',
+    '--ignore-gpu-blocklist',
+    '--disable-background-timer-throttling',
+    '--disable-backgrounding-occluded-windows',
+    '--disable-renderer-backgrounding',
+  ],
+})
+const problems = []
+const snapshots = new Map()
+const signal = (page, text) => page.locator('#signal').filter({ hasText: text }).waitFor()
+const speed = (page, min) =>
+  page.waitForFunction((v) => Number(document.querySelector('#speed')?.textContent) > v, min)
+async function parked(page) {
+  assert.equal(await page.locator('#speed').textContent(), '0')
+  assert.equal(await page.locator('.penalty,#board .highlight strong').count(), 0)
+}
+const click = (p, a) =>
+  p
+    .locator('[data-a="' + a + '"]')
+    .first()
+    .click({ timeout: 12000 })
+const shot = async (p, k) => {
+  await p.waitForTimeout(300)
+  await p.screenshot({ path: out + '/' + k + '.jpg', quality: 90 })
+}
+const create = async (mobile = false, code = '') => {
+  const page = await browser.newPage({
+    viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 860 },
+    isMobile: mobile,
+    hasTouch: mobile,
+  })
+  page.setDefaultTimeout(18000)
+  const packets = []
+  snapshots.set(page, packets)
+  page.on('websocket', (ws) =>
+    ws.on('framereceived', ({ payload }) => {
+      const m = JSON.parse(payload)
+      if (m.type === 'race') packets.push(m)
+    }),
+  )
+  page.on('pageerror', (e) => {
+    problems.push(e.message)
+    console.log(e)
+  })
+  page.on('console', (m) => {
+    if (m.type() === 'error') console.log(m.text())
+  })
+  if (code) await namedDriver(page, 'Rocket')
+  else await returningDriver(page)
+  await page.goto(base + (code ? '/?room=' + code : ''))
+  await page.locator('#sheet').waitFor()
+  await page.evaluate(() => document.fonts.ready)
+  return page
+}
+try {
+  const p = await create()
+  await shot(p, 'desktop')
+  await click(p, 'garage')
+  await click(p, 'team-next')
+  await click(p, 'driver-next')
+  await click(p, 'setup-next')
+  await click(p, 'bias-next')
+  await p.getByText('58.0% front').waitFor()
+  await shot(p, 'garage')
+  await click(p, 'save')
+  assert.match(await p.locator('footer').innerText(), /Mercedes/i)
+  await click(p, 'single')
+  await shot(p, 'single')
+  await click(p, 'go')
+  await p.locator('#speed').waitFor()
+  await shot(p, 'grid')
+  await p.keyboard.press('w')
+  await p.keyboard.down('w')
+  await signal(p, /Keep gas down.*Hold Shift/)
+  await p.keyboard.down('Shift')
+  await signal(p, /Release at lights-out/)
+  await p.keyboard.press('Escape')
+  assert.equal(await p.locator('#gear').textContent(), 'N')
+  await p.keyboard.up('Shift')
+  await p.keyboard.up('w')
+  await click(p, 'resume')
+  await p.keyboard.down('ArrowUp')
+  await signal(p, /Keep gas down.*Hold Shift/)
+  await p.locator('.lamps .lit:nth-child(5)').waitFor()
+  await shot(p, 'gas-first')
+  await p.locator('#signal b').waitFor()
+  await p.keyboard.up('ArrowUp')
+  await p.keyboard.press('w')
+  await p.keyboard.down('w')
+  await signal(p, /Release Shift to launch/)
+  await shot(p, 'gas-after-go')
+  await parked(p)
+  await p.keyboard.down('Shift')
+  await signal(p, /Release Shift.*RPM/)
+  await shot(p, 'clutch')
+  await p.keyboard.up('Shift')
+  await signal(p, /Reaction/)
+  await p.waitForFunction(() => Number(document.querySelector('#speed')?.textContent) > 22)
+  await shot(p, 'launch')
+  await p.keyboard.up('w')
+  await p.keyboard.down('s')
+  await p.waitForFunction(() => document.querySelector('#speed')?.textContent === '0')
+  await p.keyboard.up('s')
+  await shot(p, 'driver')
+  await p.keyboard.press('c')
+  await p.locator('#mirror').waitFor()
+  await shot(p, 'wide-mirror')
+  await p.keyboard.down('z')
+  await shot(p, 'glance')
+  await p.keyboard.up('z')
+  await p.keyboard.press('c')
+  await p.locator('#mirror').waitFor({ state: 'hidden' })
+  await p.keyboard.press('h')
+  await p.locator('#board').waitFor({ state: 'hidden' })
+  await p.keyboard.press('h')
+  await p.locator('#board').waitFor()
+  await p.keyboard.press('Escape')
+  await click(p, 'cockpit')
+  await click(p, 'eye-next')
+  await click(p, 'lens-prev')
+  await click(p, 'pillar-next')
+  await p.getByText('Solid', { exact: true }).waitFor()
+  await p.getByText('High', { exact: true }).waitFor()
+  await p.getByText('Narrow', { exact: true }).waitFor()
+  await shot(p, 'seat')
+  await click(p, 'pillar-next')
+  await p.getByText('Hidden', { exact: true }).waitFor()
+  await click(p, 'pillar-next')
+  await p.getByText('Faded', { exact: true }).waitFor()
+  await click(p, 'eye-prev')
+  await click(p, 'lens-next')
+  await click(p, 'resume')
+  await p.keyboard.press('Escape')
+  await click(p, 'restart')
+  await p.locator('.lamps').waitFor()
+  await p.keyboard.down('w')
+  await p.keyboard.down('Shift')
+  await signal(p, /Release at lights-out/)
+  await p.evaluate(() => {
+    window.dispatchEvent(new Event('blur'))
+    window.dispatchEvent(new Event('focus'))
+  })
+  await p.keyboard.up('Shift')
+  await p.keyboard.up('w')
+  await p.keyboard.down('w')
+  await signal(p, /Keep gas down.*Hold Shift/)
+  await parked(p)
+  await p.keyboard.down('Shift')
+  await p.getByLabel('2 red lights').waitFor()
+  await p.keyboard.up('Shift')
+  await signal(p, /Jump start.*\+5 s/)
+  await speed(p, 8)
+  await p.locator('.lamps .lit').first().waitFor()
+  await shot(p, 'solo-jump')
+  await p.keyboard.up('w')
+  await p.keyboard.down('s')
+  await p.locator('.lamps').waitFor({ state: 'hidden' })
+  await p.keyboard.up('s')
+  await p.keyboard.down('w')
+  await speed(p, 12)
+  assert.equal(await p.locator('#board .highlight strong').textContent(), '+5 s')
+  await p.keyboard.up('w')
+  await p.keyboard.press('Escape')
+  await click(p, 'restart')
+  // A single pointer can complete the clutch cycle first, then hold
+  // throttle through lights-out. No synthetic second pedal is latched.
+  await click(p, 'mouse-pedals')
+  await signal(p, /Click Clutch\s+Then hold Gas\s+Launches at lights-out/)
+  await p.locator('[data-key="clutch"]').click()
+  await signal(p, /Clutch ready/)
+  await p.locator('[data-key="gas"]').hover()
+  await p.mouse.down()
+  await signal(p, /Keep gas down/)
+  await parked(p)
+  await shot(p, 'mouse-ready')
+  await signal(p, /Reaction/)
+  await speed(p, 15)
+  assert.equal(await p.locator('#board .highlight strong').count(), 0)
+  await p.mouse.up()
+  await p.keyboard.press('Escape')
+  await click(p, 'exit')
+  await click(p, 'multi')
+  await click(p, 'create')
+  const code = await p.locator('.invite b').textContent()
+  await shot(p, 'room')
+  console.log('Garage and single player passed, room created')
+  const m = await create(true, code)
+  assert.equal(await m.locator('input').inputValue(), code)
+  await click(m, 'join')
+  await p.locator('.roster div:nth-child(2)').waitFor()
+  await shot(m, 'phone-room')
+  await click(p, 'fill')
+  await p.getByText('AI field · Off').waitFor()
+  // Rotate and attach before the running server clock starts. Both drivers
+  // act independently, without waiting for a screenshot of the other car.
+  await m.setViewportSize({ width: 844, height: 390 })
+  const cdp = await m.context().newCDPSession(m)
+  await click(p, 'start')
+  const point = async (key, id) => {
+    const b = await m.locator('[data-key="' + key + '"]').boundingBox()
+    return { id, x: b.x + b.width / 2, y: b.y + b.height / 2 }
+  }
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  async function jump() {
+    await p.locator('#speed').waitFor()
+    await p.keyboard.press('w')
+    await p.keyboard.down('w')
+    await signal(p, /Keep gas down.*Hold Shift/)
+    await p.keyboard.down('Shift')
+    await signal(p, /Release at lights-out/)
+    await p.keyboard.up('Shift')
+    await p.keyboard.press('d', { delay: 150 })
+    await p.locator('.penalty').waitFor()
+    await speed(p, 12)
+    await p.locator('.lamps .lit').first().waitFor()
+    await shot(p, 'jump-start')
+  }
+  async function stage() {
+    await m.locator('#speed').waitFor()
+    const gas = await point('gas', 1)
+    const clutch = await point('clutch', 2)
+    await touch('touchStart', gas, clutch)
+    await signal(m, /Release at lights-out/)
+    await touch('touchCancel')
+    await touch('touchStart', gas)
+    await signal(m, /Keep gas down.*Hold Clutch/)
+    await parked(m)
+    await m.locator('#board strong').filter({ hasText: /\+5 s/ }).waitFor()
+    await shot(m, 'phone-jump-observer')
+    await m.locator('#signal b').waitFor()
+    await parked(m)
+    await touch('touchStart', gas, clutch)
+    await signal(m, /Release Clutch.*RPM/)
+    // Lift only the second finger. Gas stays down from before GO.
+    await touch('touchEnd', clutch)
+  }
+  await Promise.all([jump(), stage()])
+  for (const page of [m, p]) await speed(page, 12)
+  await touch('touchEnd')
+  await p.keyboard.up('w')
+  const [first, second] = [p, m].map((page) => snapshots.get(page))
+  const go = first.findIndex((r) => r.tick === 0)
+  assert.ok(go > 1 && first.length > go + 1)
+  assert.deepEqual(first.slice(0, go + 2), second.slice(0, go + 2))
+  const early = first.slice(0, go).find((r) => r.cars[0].v > 3 && r.cars[0].d > -2.65)
+  assert.ok(early && early.cars[0].penalty === 5)
+  for (const r of first.slice(0, go + 1))
+    assert.deepEqual([r.cars[1].s, r.cars[1].v, r.cars[1].penalty], [-12, 0, 0])
+  for (const i of [go, go + 1]) {
+    const a = first[i].cars[0]
+    assert.ok(a.s > first[i - 1].cars[0].s && a.v > 0 && a.penalty === 5)
+  }
+  assert.ok(second.at(-1).cars[1].v > 0 && !second.at(-1).cars[1].penalty)
+  const proof = [early, first[go - 1], first[go], first[go + 1], second.at(-1)].map(
+    ({ tick, frame, cars }) => ({
+      tick,
+      frame,
+      cars: cars.map(({ start, s, d, v, penalty, reaction }) => ({ start, s, d, v, penalty, reaction })),
+    }),
+  )
+  fs.writeFileSync(out + '/grid-proof.json', JSON.stringify(proof, null, 2))
+  console.log('Matching red and GO snapshots, then clean guest start', JSON.stringify(proof))
+  await shot(m, 'phone-race')
+  await p.keyboard.press('Escape')
+  await click(p, 'exit')
+  await click(m, 'pause')
+  await click(m, 'exit')
+  await m.setViewportSize({ width: 390, height: 844 })
+  await click(m, 'single')
+  await click(m, 'go')
+  await m.locator('.lamps').waitFor()
+  await signal(m, /One finger.*Tap Clutch, then hold Gas/)
+  await shot(m, 'phone-start')
+  await m.locator('[data-key="clutch"]').tap()
+  await signal(m, /Clutch ready/)
+  await touch('touchStart', await point('gas', 1))
+  await signal(m, /Keep gas down/)
+  await m.getByLabel('5 red lights').waitFor()
+  await parked(m)
+  await signal(m, /Reaction/)
+  await speed(m, 12)
+  await touch('touchEnd')
+  assert.equal(await m.locator('#board .highlight strong').count(), 0)
+  await click(m, 'pause')
+  await click(m, 'exit')
+  // Repeat the dry clutch tap in a Hard room. The guest's solo setting is
+  // still Intermediate. The host powers on red, the guest waits for GO.
+  first.length = second.length = 0
+  await click(p, 'multi')
+  await click(p, 'create')
+  await click(p, 'difficulty-hard')
+  await p.locator('[data-a="difficulty-hard"][aria-pressed="true"]').waitFor()
+  await click(p, 'fill')
+  await p.getByText('AI field · Off').waitFor()
+  await click(m, 'multi')
+  await m.locator('#code').fill(await p.locator('.invite b').textContent())
+  await click(m, 'join')
+  await m.locator('.difficulty b').filter({ hasText: /Hard/ }).waitFor()
+  await m.setViewportSize({ width: 740, height: 360 })
+  await click(p, 'start')
+  await p.locator('#speed').waitFor()
+  await p.keyboard.press('Shift')
+  await signal(p, /Clutch ready.*Press W.*at GO/)
+  await signal(m, /One finger.*Tap Clutch.*Gas at GO/)
+  await m.locator('[data-key="clutch"]').tap()
+  await signal(m, /Clutch ready.*Press Gas at GO/)
+  await shot(m, 'hard-ready')
+  await p.keyboard.down('w')
+  await signal(p, /Jump start.*\+5 s/)
+  await speed(p, 8)
+  await p.locator('.lamps .lit').first().waitFor()
+  await p.keyboard.up('w')
+  await m.locator('#signal b').waitFor()
+  await parked(m)
+  await m.waitForTimeout(200)
+  await touch('touchStart', await point('gas', 1))
+  await signal(m, /Reaction/)
+  await speed(m, 8)
+  await touch('touchEnd')
+  const jumpFrame = first.find((r) => r.tick < 0 && r.cars[0].v > 0)
+  const legalFrame = first.find((r) => r.cars[1].v > 0)
+  assert.ok(jumpFrame && legalFrame && legalFrame.tick > 0)
+  for (const r of [jumpFrame, legalFrame]) {
+    assert.deepEqual(
+      second.find((s) => s.frame === r.frame),
+      r,
+    )
+    assert.ok(r.cars[0].penalty === 5 && r.cars[0].reaction < 0)
+    assert.equal(r.cars[1].penalty, 0)
+  }
+  assert.ok(legalFrame.cars[1].reaction >= 0.1)
+  console.log(
+    'Hard room reactions',
+    legalFrame.cars.map((c) => c.reaction),
+  )
+  for (const page of [p, m]) {
+    await click(page, 'pause')
+    await click(page, 'exit')
+  }
+  await m.setViewportSize({ width: 320, height: 568 })
+  await click(m, 'single')
+  await click(m, 'difficulty-hard')
+  await click(m, 'go')
+  await signal(m, /One finger.*Tap Clutch.*Gas at GO/)
+  const board = await m.locator('#board').boundingBox()
+  const lamps = await m.locator('.lamps').boundingBox()
+  assert.ok(lamps.y >= board.y + board.height, 'Start lights must clear the timing rows')
+  await shot(m, 'hard-one-finger')
+  await m.locator('[data-key="clutch"]').tap()
+  await signal(m, /Clutch ready.*Press Gas at GO/)
+  await touch('touchStart', await point('gas', 1))
+  await signal(m, /Jump start.*\+5 s/)
+  await speed(m, 8)
+  await m.locator('.lamps .lit').first().waitFor()
+  await touch('touchEnd')
+  await click(m, 'pause')
+  await click(m, 'exit')
+  await m.setViewportSize({ width: 390, height: 844 })
+  await shot(m, 'mobile')
+  await click(m, 'garage')
+  await shot(m, 'phone-garage')
+  await click(m, 'save')
+  await click(m, 'single')
+  await click(m, 'practice')
+  await m.locator('#speed').waitFor()
+  await click(m, 'pause')
+  await click(m, 'restart')
+  await m.locator('#speed').waitFor()
+  assert.deepEqual(problems, [])
+  console.log(
+    'Invite, live multiplayer, two fingers, one finger, mouse, orientation, practice and restart passed',
+  )
+} finally {
+  await browser.close()
+}
