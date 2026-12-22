@@ -144,11 +144,12 @@ h1 {
   white-space: nowrap;
   font-size: clamp(19px, 1.6vw, 27px);
 }
-h1 svg {
-  width: 1.75em;
-  height: 1em;
-  stroke: none;
-  fill: #ff362d;
+h1 .brand-initial {
+  color: #ff4033;
+  font-style: inherit;
+}
+h1 em {
+  color: inherit;
 }
 em {
   color: #ff453c;

@@ -139,7 +139,7 @@ h1,
   display: flex;
   align-items: center;
   gap: 0.3em;
-  font-size: clamp(23px, 2.2vw, 40px);
+  font-size: clamp(30px, 2.9vw, 52px);
   font-weight: 930;
   font-variation-settings: 'wdth' 129;
   white-space: nowrap;
@@ -148,14 +148,9 @@ h1,
 .brand > * {
   display: block;
 }
-.brand svg {
-  width: 1.8em;
-  height: 1em;
-  color: #ff3930;
-  margin-top: -0.16em;
-}
 .brand i {
   color: #ff4033;
+  font-style: inherit;
 }
 .tools,
 .race-tools {
@@ -821,7 +816,7 @@ input::placeholder {
     );
   }
   .brand {
-    font-size: clamp(16px, 4.3vw, 32px);
+    font-size: clamp(21px, 5.6vw, 42px);
     gap: 0.2em;
   }
   header {
@@ -956,7 +951,7 @@ input::placeholder {
     top: 4vh;
   }
   .brand {
-    font-size: 20px;
+    font-size: 26px;
   }
   .tool {
     width: 36px;

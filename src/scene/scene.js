@@ -340,6 +340,7 @@ export async function makeScene(canvas, circuit = defaultCircuit) {
     if (!menu && virtualMirror) rearView.display(virtualMirror, H)
   }
   function dispose() {
+    player.userData.cancelModelLoads()
     garage.dispose()
     rearView.dispose()
     lens.dispose?.()

@@ -10,6 +10,7 @@ import { paintFinish } from './team-paint.js'
 import { fitBodywork } from './car-shape.js'
 import { TAU } from './car-geometry.js'
 import { defaultCircuit } from '../circuits/registry.js'
+import { loadSteeringWheel, disposeSteeringWheel } from './steering-wheel.js'
 
 // Each team's skins are formed from the same undamaged geometry. The four
 // contact patches, steering column and driver position stay aligned.
@@ -168,7 +169,10 @@ export function createCar(color, number, detail = true, circuit = defaultCircuit
     dashMap,
     dashboardTime = 0,
     lastService = 0,
-    arms
+    arms,
+    importedWheel,
+    wheelLoading = false,
+    disposed = false
   const shoulder = new THREE.Vector3(),
     wrist = new THREE.Vector3(),
     up = new THREE.Vector3(0, 1, 0)
@@ -194,6 +198,7 @@ export function createCar(color, number, detail = true, circuit = defaultCircuit
       new THREE.PlaneGeometry(0.15, 0.086),
       new THREE.MeshBasicMaterial({ map: dashMap, toneMapped: false }),
     )
+    dash.name = 'Steering display'
     dash.rotation.x = -0.245
     dash.position.set(0, 0.016, 0.026)
     dash.visible = false
@@ -261,8 +266,11 @@ export function createCar(color, number, detail = true, circuit = defaultCircuit
       }
     }
     if (detail) {
+      // The imported rim is wider and taller than the original. Limit only
+      // its visual rotation so the rim and hands stay inside the cockpit;
+      // steering physics and the front wheels still use the full input.
       const angle =
-        -1.28 * Math.atan(steer * 8.3) +
+        -(importedWheel ? 0.78 : 1.28) * Math.atan(steer * 8.3) +
         (speed > 2 ? Math.sin(63 * t) * (left + right) * 0.44 + bounce * 0.03 : 0)
       wheelRig.quaternion.setFromAxisAngle(column, angle)
       for (const s of [-1, 1]) {
@@ -376,6 +384,24 @@ export function createCar(color, number, detail = true, circuit = defaultCircuit
   }
   car.userData.setCockpit = (enabled, pillar = 0) => {
     if (detail) {
+      if (enabled && !importedWheel && !wheelLoading && !disposed) {
+        wheelLoading = true
+        loadSteeringWheel()
+          .then((wheel) => {
+            if (disposed) return disposeSteeringWheel(wheel)
+            importedWheel = wheel
+            wheelRig.add(wheel)
+            // The larger rim needs more space above the cockpit edge and
+            // closer to the driver than the original procedural wheel.
+            wheelRig.position.set(0, 0.625, -0.3)
+            meshes.steering.visible = false
+            dash.position.set(0, 0.047, 0.065)
+            dash.scale.set(0.8, 0.8, 1)
+            lamps.scale.x = 0.7
+            lamps.position.y = 0.02
+          })
+          .catch((error) => console.warn('Steering wheel unavailable; using original model.', error))
+      }
       meshes.driver.visible = meshes.visor.visible = !enabled
       meshes.pillar.visible = !enabled || pillar >= 0
       const soft = enabled && pillar === 0
@@ -388,7 +414,12 @@ export function createCar(color, number, detail = true, circuit = defaultCircuit
       dashboardTime = 0
     }
   }
+  car.userData.cancelModelLoads = () => {
+    disposed = true
+  }
   car.userData.dispose = () => {
+    disposed = true
+    if (importedWheel) disposeSteeringWheel(importedWheel)
     shape(null)
     arms?.geometry.dispose()
     arms?.dispose()

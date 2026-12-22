@@ -42,7 +42,7 @@ export function soundTool(sound) {
 export function bay(panel, sound, circuit = defaultCircuit) {
   return `<section class="panel"><div class="stack">
     <header>
-      <h1><svg aria-hidden="true" viewBox="0 0 74 40"><path d="M0 37 18 4h46q13 0 5 13l-5 8H49l8 12H39L26 17h27l2-4H27L14 37z"/></svg>Gridline <em>Track Day</em></h1>
+      <h1><span><i class="brand-initial">G</i>ridline</span> <em>Track Day</em></h1>
       <div class="venue" data-short="${esc(circuit.name)}"><img src="${esc(circuit.flag)}" alt="${esc(circuit.country)}">${esc(circuit.displayName)}</div>
     </header>${panel}
     <small class="pad-hint">D-pad Move · A / × Select · B / ○ Back · LB / RB Car</small>

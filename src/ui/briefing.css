@@ -274,7 +274,7 @@
     font-size: clamp(15px, 4vw, 22px);
   }
   .briefing .brand {
-    font-size: clamp(17px, 4.6vw, 30px);
+    font-size: clamp(21px, 5.6vw, 38px);
   }
   .briefing .cmd {
     min-height: 48px;
@@ -324,7 +324,7 @@
     padding-inline: 12px;
   }
   .briefing .brand {
-    font-size: 16px;
+    font-size: 20px;
   }
   .brief-copy .cmd {
     margin-top: 0.7em;
@@ -407,10 +407,6 @@
   }
 }
 @media (max-width: 700px) {
-  #app[data-gamepad] .briefing .brand span {
-    position: absolute;
-    clip-path: inset(50%);
-  }
   .pad-guide[data-position='briefing'] span:first-child {
     display: none;
   }
